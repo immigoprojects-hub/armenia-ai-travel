@@ -4106,7 +4106,7 @@ function planPickSheet(id) {
   return `<div class="pick-sheet" role="dialog" aria-label="${ht("Add to plan", "Добавить в план")}"><div class="pick-card"><div class="pick-head"><button class="bw-back" data-pick-close>‹ ${ht("Back", "Назад")}</button><b>${ht("Move", "Перенести")} «${escapeHtml((haiq.lang === "ru" && ruWords[shortName(e)]) || shortName(e))}»</b><span></span></div><p class="pick-label">${ht("To which day", "В какой день")}</p>${state.plan
     .map((d, k) => {
       const has = d.stops.includes(id);
-      return `<button class="pick-day" ${has ? "disabled" : `data-pick-day="${k}" data-pick-id="${id}"`}><i style="background:${colors[k % colors.length]}"></i><span><b>${escapeHtml(planDateLabel(k, true))}</b><small>${ht(`Day ${k + 1}`, `День ${k + 1}`)} · ${escapeHtml(ruDayTitle(d.title))}</small></span>${has ? `<em>✓ ${ht("already there", "уже в этом дне")}</em>` : ""}</button>`;
+      return `<button class="pick-day" ${has ? "disabled" : `data-pick-day="${k}" data-pick-id="${id}"`}><i style="background:${colors[k % colors.length]}"></i><span><b>${escapeHtml(planDateLabel(k, true))}</b><small>${tripStart() ? `${ht(`Day ${k + 1}`, `День ${k + 1}`)} · ` : ""}${escapeHtml(ruDayTitle(d.title))}</small></span>${has ? `<em>✓ ${ht("already there", "уже в этом дне")}</em>` : ""}</button>`;
     })
     .join(
       "",
