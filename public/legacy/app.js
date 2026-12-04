@@ -603,6 +603,24 @@ const recoveredPlan = Array.isArray(storedTrip?.plan)
       .map((d) => ({ ...d, stops: [...new Set(d.stops.filter((id) => validIds.has(id)))] }))
   : [];
 const recoveredSaved = readStored("armeniaMvpSaved", []);
+// A place lives in one day only. Keep it in the day whose route it belongs to, else the first one.
+function dedupePlanDays(plan) {
+  const where = new Map();
+  plan.forEach((d, k) => {
+    d.stops.forEach((id) => {
+      const e = armeniaEntities.find((x) => x.id === id);
+      if (!e || !["attractions", "restaurants-cafes"].includes(e.category)) return;
+      const own = clusterById(d.clusterId)?.baseStops?.includes(id);
+      const cur = where.get(id);
+      if (cur == null || (own && !cur.own)) where.set(id, { k, own });
+    });
+  });
+  plan.forEach((d, k) => {
+    d.stops = d.stops.filter((id) => !where.has(id) || where.get(id).k === k);
+  });
+  return plan;
+}
+dedupePlanDays(recoveredPlan);
 
 const state = {
   saved: Array.isArray(recoveredSaved)
@@ -679,6 +697,7 @@ if (!state.bookings || typeof state.bookings !== "object" || Array.isArray(state
 
 /* ---------- persistence ---------- */
 function persistTrip() {
+  dedupePlanDays(state.plan);
   state.generatedEntityIds = [...new Set(state.plan.flatMap((day) => day.stops))];
   writeStored(STORE_KEY, {
     plan: state.plan,
@@ -2522,6 +2541,8 @@ function addToDay(id, dayIndex, pos) {
   const day = state.plan[dayIndex];
   if (!day) return;
   if (day.stops.includes(id)) return;
+  // Adding to a day moves the place there: it leaves any other day.
+  state.plan.forEach((d) => (d.stops = d.stops.filter((x) => x !== id)));
   day.stops = previewIds(day, { kind: "add", id, pos });
   day.estimatedCost = estimateDailyCost(day, currentInputs());
   refreshGeneratedPlan(`Added to Day ${dayIndex + 1}`);
@@ -2734,7 +2755,7 @@ document.addEventListener("click", (event) => {
             0,
             state.plan.findIndex((d) => d.driveLevel !== "none"),
           );
-    if (state.plan[target] && !state.plan[target].stops.includes(id))
+    if (state.plan[target] && !state.plan.some((d) => d.stops.includes(id)))
       state.plan[target].stops.push(id);
     return refreshGeneratedPlan(`Added to Day ${target + 1}`);
   }
