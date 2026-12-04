@@ -6607,3 +6607,24 @@ html.wiz-mode #plannerRoot {
 .lux-switch.on i::after {
   left: 23px;
 }
+
+/* One plain font everywhere: headings look like the plan screen. */
+:root {
+  --serif: var(--font);
+}
+.display,
+.display-sm,
+.daily-card h3,
+.nearby-copy h3,
+.ara-welcome h1 em {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.display {
+  font-size: 32px;
+  line-height: 1.1;
+}
+.display-sm {
+  font-size: 28px;
+  line-height: 1.15;
+}
