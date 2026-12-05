@@ -3928,7 +3928,7 @@ function planDateLabel(i, long) {
       : { weekday: "short", day: "numeric", timeZone: "UTC" },
   );
 }
-function drawPlanMap(tp) {
+function drawPlanMap(tp, color = "#6e1b2d") {
   const el = $("#planMap");
   if (!el) return;
   loadLeaflet()
@@ -3950,12 +3950,12 @@ function drawPlanMap(tp) {
       if (!pts.length) return map.setView([BASE.lat, BASE.lng], 12);
       L.polyline(
         pts.map((p) => [p.lat, p.lng]),
-        { color: "#6e1b2d", weight: 3, dashArray: "2 8", lineCap: "round" },
+        { color, weight: 3, dashArray: "2 8", lineCap: "round" },
       ).addTo(map);
       pts.forEach((p, k) =>
         L.marker([p.lat, p.lng], {
           icon: L.divIcon({
-            html: `<b>${k + 1}</b>`,
+            html: `<b style="background:${color}">${k + 1}</b>`,
             className: "plan-pin",
             iconSize: [30, 36],
             iconAnchor: [15, 34],
@@ -4042,6 +4042,35 @@ function planOverviewHtml() {
     })
     .join("");
 }
+// My plan — simple day-by-day list like Wanderlog (approved Lovable prototype).
+// Map on top, day pills, stop rows with "⋯" (move / delete), "+ Add a place to this day".
+// Every sheet closes after its action; a toast offers Undo.
+const dayColor = (k) => DAY_COLORS[k % DAY_COLORS.length];
+const dayPill = (k) =>
+  `${ht(`Day ${k + 1}`, `День ${k + 1}`)}${tripStart() ? ` ${planDateLabel(k)}` : ""}`;
+const clock = (m) =>
+  `${String(Math.floor((m % 1440) / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+function planStopsHtml(k) {
+  const day = state.plan[k];
+  const tp = dayPlan(day);
+  if (!tp.stops.length)
+    return `<div class="lp-empty">${ht("Free day — add a place", "Свободный день — добавьте место")}</div>`;
+  return tp.stops
+    .map((st, j) => {
+      const e = st.entity;
+      const nxt = tp.stops[j + 1];
+      let move = "";
+      if (nxt) {
+        const km = haversine(coords(e), coords(nxt.entity));
+        const walk = km < 1.5;
+        const mins = walk ? Math.max(3, Math.round((km / 4.5) * 60)) : nxt.leg;
+        move = `<div class="lp-move"><i></i>${walk ? "🚶" : "🚗"} ${ht(`${mins} min`, `${mins} мин`)}</div>`;
+      }
+      const flash = haiq.flashId === e.id ? " flash" : "";
+      return `<div class="lp-stop${flash}" data-stop-row="${k}:${j}" data-stop-id="${e.id}"><button class="lp-grip" data-grip="${k}:${j}" aria-label="${ht("Drag to reorder", "Потяните, чтобы поменять порядок")}">⋮⋮</button><button class="lp-thumb detail-button" data-id="${e.id}">${img(e)}<i style="background:${dayColor(k)}">${j + 1}</i></button><button class="lp-copy detail-button" data-id="${e.id}"><b>${escapeHtml(placeLabel(e))}</b><small>${clock(st.arrive)}–${clock(st.depart)}</small></button><button class="lp-more" data-stop-menu="${k}" data-stop-pid="${e.id}" aria-label="${ht("Stop actions", "Действия с местом")}">⋯</button></div>${move}`;
+    })
+    .join("");
+}
 function renderHaiqPlan() {
   const root = $("#tripRoot");
   if (!root) return;
@@ -4051,61 +4080,226 @@ function renderHaiqPlan() {
   }
   const n = state.plan.length;
   const i = Math.min(haiq.planDay ?? currentDayIndex(), n - 1);
-  const day = state.plan[i];
-  const tp = dayPlan(day);
-  const overview = haiq.planTab !== "day";
-  const region = state.planner.region || "daytrips";
-  const title = region === "yerevan" ? ht("Yerevan", "Ереван") : ht("Armenia", "Армения");
+  const all = haiq.planTab !== "day";
+  const title =
+    (state.planner.region || "daytrips") === "yerevan"
+      ? ht("Yerevan", "Ереван")
+      : ht("Armenia", "Армения");
   const range = tripStart()
     ? `${planDateLabel(0, true)} – ${planDateLabel(n - 1, true)}`
     : ht("dates flexible", "даты гибкие");
-  const sugg = routeSuggestions(i);
-  const tip = sugg.find((x) => x.kind === "add");
-  const dayIssues = tripIssues()
-    .map((it, k) => ({ ...it, k }))
-    .filter((it) => it.day === i);
-  const stops = tp.stops
-    .map((st, k) => {
-      const e = st.entity;
-      const nxt = tp.stops[k + 1];
-      let move = "";
-      if (nxt) {
-        const a = coords(e),
-          b = coords(nxt.entity);
-        const km = haversine(a, b);
-        const walk = km < 2;
-        const mins = walk ? Math.max(3, Math.round((km / 4.5) * 60)) : nxt.leg;
-        const url = `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=${walk ? "walking" : "driving"}`;
-        move = `<a class="pp-move" href="${url}" target="_blank" rel="noreferrer">${walk ? "🚶" : "🚗"} ${fmtDurL(mins)} ${walk ? ht("on foot", "пешком") : ht("by car", "на машине")} · <u>${ht("Directions", "Маршрут")}</u></a>`;
-      }
-      return `<li><button class="pp-stop detail-button" data-id="${e.id}"><span class="pp-stop-photo">${img(e, "", "hero")}<i>${k + 1}</i><em>${fmtTime(st.arrive)} · ${fmtDurL(st.duration)}</em></span><b>${escapeHtml(placeLabel(e))}</b><small>${escapeHtml(entityDesc(e))}</small></button>${move}</li>`;
-    })
+  const days = (all ? state.plan.map((_, k) => k) : [i])
+    .map(
+      (k) =>
+        `<section class="lp-day">${all ? `<h2 class="lp-day-h"><i style="background:${dayColor(k)}"></i>${escapeHtml(dayPill(k))} <span>· ${escapeHtml(ruDayTitle(state.plan[k].title))}</span></h2>` : `<p class="lp-day-sub">${escapeHtml(ruDayTitle(state.plan[k].title))}</p>`}${planStopsHtml(k)}<button class="lp-add" data-add-day="${k}">＋ ${ht("Add a place to this day", "Добавить место в этот день")}</button></section>`,
+    )
     .join("");
   const saved = state.saved.map(getEntityById).filter(Boolean);
-  const body = overview
-    ? `<h1 class="pp-h1">${ht(`${title}: ${n} days`, `${title}: ${n} ${n === 1 ? "день" : n < 5 ? "дня" : "дней"}`)}</h1><p class="pp-sub">${escapeHtml(range)}</p>${planOverviewHtml()}`
-    : `<h1 class="pp-h1 pp-cap">${escapeHtml(tripStart() ? planDateLabel(i, true) : ht(`Day ${i + 1}`, `День ${i + 1}`))}</h1><p class="pp-sub">${escapeHtml(ruDayTitle(day.title))} · ${tp.stops.length} ${ht(tp.stops.length === 1 ? "place" : "places", tp.stops.length === 1 ? "место" : tp.stops.length < 5 && tp.stops.length > 1 ? "места" : "мест")}</p>
-      ${dayIssues
-        .map((it) => {
-          const [icon, label] = issueAction(it);
-          return `<div class="pp-need"><span>${icon}</span><b>${escapeHtml(it.text)}</b><button data-issue="${it.k}">${label}</button></div>`;
-        })
-        .join("")}
-      ${tip ? `<div class="pp-ara"><img src="${araSrc()}" alt="" width="44" height="44"><p><b>${ht("Ara", "Ара")}:</b> ${escapeHtml(placeLabel(getEntityById(tip.id)))} ${ht("is on your way", "по пути")}</p><button data-suggest="${sugg.indexOf(tip)}" data-suggest-day="${i}">${ht("Add", "Добавить")}</button></div>` : ""}
-      <ol class="pp-stops">${stops || `<li class="pp-sub">${ht("No places this day yet.", "На этот день пока нет мест.")}</li>`}</ol>`;
   root.innerHTML = `
-    <div class="pp-map-wrap"><div id="planMap" class="wl-map"></div><button class="pp-edit" data-wiz-start>✎ ${ht("Edit", "Изменить")}</button></div>
-    <div class="pp">
+    <div class="pp-map-wrap"><div id="planMap" class="wl-map"></div></div>
+    <div class="pp lp">
       ${state.userBuilt ? "" : `<button class="pp-sample" data-wiz-start>✨ ${ht("This is a sample. Build your own →", "Это пример. Соберите свой →")}</button>`}
-      <div class="pp-pills"><button class="${overview ? "on" : ""}" data-plan-overview>${ht("All days", "Все дни")}</button>${state.plan.map((_, k) => `<button class="${!overview && k === i ? "on" : ""}" data-plan-day="${k}">${ht(`Day ${k + 1}`, `День ${k + 1}`)}</button>`).join("")}</div>
-      ${body}
+      <div class="lp-head"><div><h1 class="pp-h1">${ht(`${title}: ${n} ${n === 1 ? "day" : "days"}`, `${title}: ${n} ${n === 1 ? "день" : n < 5 ? "дня" : "дней"}`)}</h1><p class="pp-sub">${escapeHtml(range)}</p></div><button class="lp-link" data-wiz-start>${ht("Change", "Изменить")}</button></div>
+      <div class="pp-pills lp-pills"><button class="${all ? "on" : ""}" data-plan-overview>${ht("All days", "Все дни")}</button>${state.plan.map((_, k) => `<button class="${!all && k === i ? "on" : ""}" data-plan-day="${k}"><i style="background:${!all && k === i ? "#fff" : dayColor(k)}"></i>${escapeHtml(dayPill(k))}</button>`).join("")}</div>
+      ${days}
       ${saved.length ? `<h2 class="pp-h2">${ht("Saved for later", "Сохранено на потом")}</h2><div class="saved-row">${saved.map((e) => `<div class="saved-item"><button class="detail-button" data-id="${e.id}">${img(e)}<span>${escapeHtml(placeLabel(e))}</span></button><button class="saved-remove" data-unsave="${e.id}" aria-label="Remove">${ICON.close}</button></div>`).join("")}</div>` : ""}
       <button class="bw-link pp-new" data-wiz-start>${ht("Start a new trip", "Начать новую поездку")}</button>
-    </div>
-    <div class="pp-cta-wrap"><button class="bw-cta" data-catalog-open ${overview ? "" : `data-catalog-day="${i}"`}>＋ ${ht("Add a place", "Добавить место")}</button><button class="bw-link" data-open-concierge>✨ ${ht("Ara, help me", "Ара, помоги")}</button></div>`;
-  if (overview) drawTripMap();
-  else drawPlanMap(tp);
+    </div>`;
+  $(".lp-pills .on")?.scrollIntoView({ inline: "center", block: "nearest" });
+  if (all) drawTripMap();
+  else drawPlanMap(dayPlan(state.plan[i]), dayColor(i));
 }
+// Bottom sheets
+function lpSheet(inner, tall) {
+  closeLpSheet();
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `<div class="lp-sheet" data-sheet-close role="dialog" aria-modal="true"><div class="lp-sheet-card${tall ? " tall" : ""}"><span class="lp-grab"></span>${inner}</div></div>`,
+  );
+  localizeHaiq();
+}
+function closeLpSheet() {
+  document.querySelectorAll(".lp-sheet").forEach((x) => x.remove());
+}
+function stopMenuSheet(k, id) {
+  const e = getEntityById(id);
+  lpSheet(
+    `<p class="lp-sheet-t">${escapeHtml(placeLabel(e))}</p><button class="lp-act" data-sheet-move="${k}" data-sheet-pid="${id}">⇄ ${ht("Move to another day", "Перенести в другой день")}</button><button class="lp-act danger" data-sheet-del="${k}" data-sheet-pid="${id}">🗑 ${ht("Delete", "Удалить")}</button><button class="lp-act muted" data-sheet-close>${ht("Cancel", "Отмена")}</button>`,
+  );
+}
+function moveDaySheet(k, id) {
+  lpSheet(
+    `<div class="lp-sheet-top"><p class="lp-sheet-t">${ht("Move to which day?", "В какой день перенести?")}</p><button class="lp-x" data-sheet-close aria-label="${ht("Cancel", "Отмена")}">✕</button></div>${state.plan
+      .map(
+        (d, j) =>
+          `<button class="lp-act lp-dayopt" ${j === k ? "disabled" : `data-move-to="${j}" data-move-from="${k}" data-move-pid="${id}"`}><i style="background:${dayColor(j)}"></i><span>${escapeHtml(dayPill(j))}<small>${escapeHtml(ruDayTitle(d.title))}</small></span>${j === k ? `<em>${ht("currently here", "сейчас здесь")}</em>` : ""}</button>`,
+      )
+      .join("")}`,
+  );
+}
+const ADD_IDS = () => [...PICK_PLACE_IDS, ...PICK_FOOD_IDS];
+function addPlaceSheet(k) {
+  const used = new Set(state.plan.flatMap((d) => d.stops));
+  const tab = haiq.addTab || "sight";
+  const pool = (tab === "sight" ? PICK_PLACE_IDS : PICK_FOOD_IDS)
+    .map(getEntityById)
+    .filter((e) => e && !used.has(e.id));
+  const left = ADD_IDS().filter((id) => !used.has(id)).length;
+  lpSheet(
+    `<div class="lp-sheet-top"><p class="lp-sheet-t">${ht("Add to", "Добавить в")} ${escapeHtml(dayPill(k))}</p><button class="lp-x" data-sheet-close aria-label="${ht("Cancel", "Отмена")}">✕</button></div>${
+      left
+        ? `<div class="lp-tabs"><button class="${tab === "sight" ? "on" : ""}" data-add-tab="sight" data-add-tab-day="${k}">${ht("Sights", "Места")}</button><button class="${tab === "food" ? "on" : ""}" data-add-tab="food" data-add-tab-day="${k}">${ht("Food", "Еда")}</button></div><div class="lp-grid">${pool.map((e) => placeTile(e, false, `data-add-pick="${e.id}" data-add-pick-day="${k}"`, "＋")).join("") || `<p class="lp-none">${ht("All of these are already in your plan", "Все эти места уже в плане")}</p>`}</div>`
+        : `<p class="lp-none">${ht("All places are already in your plan", "Все места уже в вашем плане")}</p>`
+    }`,
+    true,
+  );
+}
+// A place tile: photo + name always visible; ⓘ opens the place card.
+function placeTile(e, on, attrs, badge) {
+  return `<div class="lp-tile${on ? " on" : ""}"><button class="lp-tile-main" ${attrs} aria-pressed="${on}"><span class="lp-tile-ph">${img(e)}<em>${on ? "✓" : badge}</em></span><b>${escapeHtml(placeLabel(e))}</b><small>${escapeHtml(entityDesc(e))}</small></button><button class="lp-info detail-button" data-id="${e.id}" aria-label="${ht("About this place", "Об этом месте")}">i</button></div>`;
+}
+// Toast with Undo
+function planSnapshot() {
+  return state.plan.map((d) => [...d.stops]);
+}
+function planToast(msg, snap) {
+  $(".lp-toast")?.remove();
+  clearTimeout(haiq.toastTimer);
+  haiq.undoSnap = snap;
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `<div class="lp-toast" role="status"><span>${escapeHtml(msg)}</span><button data-plan-undo>${ht("Undo", "Отменить")}</button></div>`,
+  );
+  haiq.toastTimer = setTimeout(() => $(".lp-toast")?.remove(), 4500);
+}
+function afterPlanEdit(dayIdx, flashId) {
+  state.userBuilt = true;
+  persistTrip();
+  if (dayIdx != null) {
+    haiq.planDay = dayIdx;
+    haiq.planTab = "day";
+  }
+  haiq.flashId = flashId || null;
+  clearTimeout(haiq.flashTimer);
+  if (flashId) haiq.flashTimer = setTimeout(() => (haiq.flashId = null), 2000);
+  renderHaiqPlan();
+  localizeHaiq();
+  if (flashId)
+    $(`.lp-stop[data-stop-id="${flashId}"]`)?.scrollIntoView({
+      block: "center",
+      behavior: "smooth",
+    });
+}
+document.addEventListener(
+  "click",
+  (ev) => {
+    const b = ev.target.closest(
+      "[data-stop-menu],[data-sheet-move],[data-sheet-del],[data-sheet-close],[data-move-to],[data-add-day],[data-add-tab],[data-add-pick],[data-plan-undo],[data-wiz-tab],[data-wiz-popular]",
+    );
+    if (!b) return;
+    if (b.hasAttribute("data-sheet-close") && b.classList.contains("lp-sheet") && ev.target !== b)
+      return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    const d = b.dataset;
+    if (d.stopMenu != null) return stopMenuSheet(Number(d.stopMenu), d.stopPid);
+    if (d.sheetMove != null) return moveDaySheet(Number(d.sheetMove), d.sheetPid);
+    if (d.sheetDel != null) {
+      const snap = planSnapshot();
+      const k = Number(d.sheetDel);
+      state.plan[k].stops = state.plan[k].stops.filter((x) => x !== d.sheetPid);
+      closeLpSheet();
+      afterPlanEdit(null);
+      return planToast(ht("Removed", "Удалено"), snap);
+    }
+    if (d.moveTo != null) {
+      const snap = planSnapshot();
+      const to = Number(d.moveTo);
+      const id = d.movePid;
+      state.plan.forEach((x) => (x.stops = x.stops.filter((s) => s !== id)));
+      state.plan[to].stops.push(id);
+      closeLpSheet();
+      afterPlanEdit(to, id);
+      return planToast(ht(`Moved to Day ${to + 1}`, `Перенесено в День ${to + 1}`), snap);
+    }
+    if (d.addDay != null) {
+      haiq.addTab = "sight";
+      return addPlaceSheet(Number(d.addDay));
+    }
+    if (d.addTab) {
+      haiq.addTab = d.addTab;
+      return addPlaceSheet(Number(d.addTabDay));
+    }
+    if (d.addPick) {
+      const snap = planSnapshot();
+      const k = Number(d.addPickDay);
+      const id = d.addPick;
+      state.plan.forEach((x) => (x.stops = x.stops.filter((s) => s !== id)));
+      state.plan[k].stops.push(id);
+      closeLpSheet();
+      afterPlanEdit(k, id);
+      return planToast(ht("Added", "Добавлено"), snap);
+    }
+    if (b.hasAttribute("data-plan-undo")) {
+      const snap = haiq.undoSnap;
+      $(".lp-toast")?.remove();
+      if (!snap) return;
+      state.plan.forEach((x, k) => (x.stops = snap[k] || []));
+      haiq.undoSnap = null;
+      return afterPlanEdit(null);
+    }
+    if (b.hasAttribute("data-sheet-close")) return closeLpSheet();
+    if (d.wizTab) {
+      haiq.wizTab = d.wizTab;
+      return renderPlanner();
+    }
+    if (b.hasAttribute("data-wiz-popular")) {
+      state.planner.anchors = [...POPULAR_IDS];
+      return renderPlanner();
+    }
+  },
+  true,
+);
+// Drag a stop up/down by its handle (within one day)
+document.addEventListener("pointerdown", (ev) => {
+  const g = ev.target.closest("[data-grip]");
+  if (!g) return;
+  const [k, j] = g.dataset.grip.split(":").map(Number);
+  const geo = () => state.plan[k].stops.filter((id) => isGeo(getEntityById(id)));
+  let idx = j;
+  let y0 = ev.clientY;
+  g.setPointerCapture(ev.pointerId);
+  g.closest(".lp-stop").classList.add("drag");
+  const move = (e2) => {
+    const dy = e2.clientY - y0;
+    const list = geo();
+    const to = dy > 64 && idx < list.length - 1 ? idx + 1 : dy < -64 && idx > 0 ? idx - 1 : idx;
+    if (to === idx) return;
+    const id = list[idx];
+    const other = list[to];
+    const s = state.plan[k].stops;
+    const a = s.indexOf(id);
+    const c = s.indexOf(other);
+    [s[a], s[c]] = [s[c], s[a]];
+    idx = to;
+    y0 = e2.clientY;
+    haiq.flashId = null;
+    renderHaiqPlan();
+    $(`.lp-stop[data-stop-id="${id}"]`)?.classList.add("drag");
+  };
+  const up = () => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
+    state.userBuilt = true;
+    persistTrip();
+    renderHaiqPlan();
+    localizeHaiq();
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", up);
+});
 // Place card: "+ Add to plan" opens a day picker (like Wanderlog), instead of a silent "Save".
 function planPickSheet(id) {
   const e = getEntityById(id);
@@ -4195,6 +4389,16 @@ const TRIP_TOPICS = [
   ["nightlife", "🌙", ["Evenings & bars", "Вечера и бары"]],
   ["hiking", "🥾", ["Hiking", "Походы"]],
 ];
+const POPULAR_IDS = [
+  "republic-square",
+  "cascade-complex",
+  "garni-temple",
+  "geghard-monastery",
+  "khor-virap",
+  "sevanavank-lake-sevan",
+  "lavash-restaurant",
+  "dolmama",
+];
 const YEREVAN_IDS = new Set(["cascade-complex", "republic-square", "matenadaran"]);
 const PICK_PLACE_IDS = [
   "republic-square",
@@ -4235,7 +4439,7 @@ function renderWizard() {
   if (haiq.catalogOpen) return renderCatalog();
   seedPlannerFromPrefs();
   const p = state.planner;
-  const step = Math.min(haiq.wiz || 0, 3);
+  const step = Math.min(haiq.wiz || 0, 2);
   let body = "";
   let cta = "";
   if (step === 0) {
@@ -4249,7 +4453,8 @@ function renderWizard() {
       },
     ).join("")}</div>`;
     cta = `<button class="bw-cta" data-wiz-next>${ht("Next", "Дальше")}</button>`;
-  } else if (step === 2) {
+  } else {
+    const tab = haiq.wizTab || "sight";
     const byScore = (ids) =>
       ids
         .map(getEntityById)
@@ -4257,19 +4462,15 @@ function renderWizard() {
         .map((e, i) => ({ e, i, sc: pickScore(e, p.interests) }))
         .sort((x, y) => y.sc - x.sc || x.i - y.i)
         .map((x) => x.e);
-    const places = byScore(PICK_PLACE_IDS);
-    const food = byScore(PICK_FOOD_IDS);
-    const all = [...places, ...food].map((e) => e.id);
-    const allOn = all.every((id) => p.anchors.includes(id));
-    body = `<h1>${ht("Pick your places", "Выберите свои места")}</h1><p class="bw-sub">${ht("Tap the ones you want. Ara adds the rest", "Отметьте, что хотите. Остальное добавит Ара")}</p><h2 class="wl-pick-h">${ht("Places to see", "Что посмотреть")}</h2>${places.map((e) => pickRow(e, p.anchors.includes(e.id))).join("")}<h2 class="wl-pick-h">${ht("Food & wine", "Еда и вино")}</h2>${food.map((e) => pickRow(e, p.anchors.includes(e.id))).join("")}`;
-    cta = `<button class="wl-all" data-wiz-all>${allOn ? ht("✕ Clear all", "✕ Снять все") : ht("✓ Select all", "✓ Выбрать все")}</button><button class="bw-cta" data-wiz-next>${ht("Next", "Дальше")}${p.anchors.length ? ` <em>${p.anchors.length}</em>` : ""}</button>`;
-  } else {
+    const count = (ids) => p.anchors.filter((id) => ids.includes(id)).length;
+    const cs = count(PICK_PLACE_IDS);
+    const cf = count(PICK_FOOD_IDS);
+    const list = byScore(tab === "sight" ? PICK_PLACE_IDS : PICK_FOOD_IDS);
+    body = `<h1>${ht("Choose places", "Выберите места")}</h1><p class="bw-sub">${ht("Tap a photo to pick it. Ara puts them into days.", "Нажмите на фото, чтобы выбрать. Ара разложит по дням.")}</p><div class="lp-tabs"><button class="${tab === "sight" ? "on" : ""}" data-wiz-tab="sight">${ht("Sights", "Места")}${cs ? ` (${cs})` : ""}</button><button class="${tab === "food" ? "on" : ""}" data-wiz-tab="food">${ht("Food", "Еда")}${cf ? ` (${cf})` : ""}</button></div><button class="lp-popular" data-wiz-popular>${ht("Select all popular", "Выбрать всё популярное")}</button><div class="lp-grid">${list.map((e) => placeTile(e, p.anchors.includes(e.id), `data-plan-anchor="${e.id}"`, "")).join("")}</div>`;
     const n = p.anchors.length;
-    body = `<h1>${ht("Build a day-by-day plan?", "Собрать план по дням?")}</h1><p class="bw-sub">${ht("Ara puts nearby places on the same day and checks the roads. You can change everything.", "Ара поставит близкие места в один день и учтёт дорогу. Всё можно поменять.")}</p><div id="wizMap" class="wl-wiz-map"></div><p class="wl-wiz-count">📍 ${n ? ht(`${n} of your places`, `Ваших мест: ${n}`) : ht("No places picked — Ara will choose", "Мест не выбрано — Ара выберет сам")} · ${p.days} ${ht(p.days === 1 ? "day" : "days", p.days === 1 ? "день" : p.days < 5 ? "дня" : "дней")}</p><button class="lux-switch ${p.fill === false ? "" : "on"}" data-wiz-fill aria-pressed="${p.fill !== false}"><span><b>${ht("Add more places to fill the days", "Добавить места, чтобы заполнить дни")}</b><small>${ht("Ara suggests what fits your route", "Ара подберёт то, что по пути")}</small></span><i></i></button>`;
-    cta = `<button class="bw-cta" data-plan-build>✨ ${ht("Ara, build my plan", "Ара, собери план")}</button><button class="bw-link" data-plan-build data-wiz-self>${ht("I’ll plan it myself", "Сделаю сам")}</button>`;
+    cta = `<button class="bw-cta" ${n ? "data-plan-build data-wiz-self" : "disabled"}>${n ? ht(`${n} selected · Build plan →`, `Выбрано ${n} · Собрать план →`) : ht("Select at least one place", "Выберите хотя бы одно место")}</button>`;
   }
-  root.innerHTML = `<div class="bw">${wizStepHead(step, 4)}${body}<div class="bw-cta-wrap">${cta}</div></div>`;
-  if (step === 3) drawWizMap();
+  root.innerHTML = `<div class="bw">${wizStepHead(step, 3)}${body}<div class="bw-cta-wrap">${cta}</div></div>`;
 }
 function drawWizMap() {
   const el = $("#wizMap");
@@ -4726,7 +4927,7 @@ document.addEventListener("click", (e) => {
     renderPlanner();
     window.scrollTo({ top: 0 });
   };
-  if (b.hasAttribute("data-wiz-next")) return wizGo(Math.min(3, (haiq.wiz || 0) + 1));
+  if (b.hasAttribute("data-wiz-next")) return wizGo(Math.min(2, (haiq.wiz || 0) + 1));
   if (b.hasAttribute("data-wiz-all")) {
     const all = [...PICK_PLACE_IDS, ...PICK_FOOD_IDS].filter((id) => getEntityById(id));
     const allOn = all.every((id) => state.planner.anchors.includes(id));
@@ -4761,7 +4962,7 @@ document.addEventListener("click", (e) => {
     haiq.catalogOpen = false;
     haiq.catalogDay = null;
     state.plannerView = "form";
-    haiq.wiz = 3;
+    haiq.wiz = 2;
     renderPlanner();
     return window.scrollTo({ top: 0 });
   }
