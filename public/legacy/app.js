@@ -2842,6 +2842,10 @@ document.addEventListener("click", (event) => {
       state.preview = null;
       state.mapDay = null;
       buildPlan(true);
+      if (state.planner.fill === false && state.planner.anchors.length) {
+        state.plan = buildPickedPlan();
+        persistTrip();
+      }
       state.plannerView = "result";
       state.expandedDays = new Set([0]);
       haiq.planDay = 0;
@@ -3943,28 +3947,25 @@ function drawPlanMap(tp, color = "#6e1b2d") {
         scrollWheelZoom: false,
       });
       haiq.planMap = map;
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 18,
-        attribution: "&copy; OpenStreetMap",
-      }).addTo(map);
+      planTiles().addTo(map);
       if (!pts.length) return map.setView([BASE.lat, BASE.lng], 12);
       L.polyline(
         pts.map((p) => [p.lat, p.lng]),
-        { color, weight: 3, dashArray: "2 8", lineCap: "round" },
+        { color, weight: 4, opacity: 0.85, lineCap: "round", lineJoin: "round" },
       ).addTo(map);
       pts.forEach((p, k) =>
         L.marker([p.lat, p.lng], {
           icon: L.divIcon({
             html: `<b style="background:${color}">${k + 1}</b>`,
             className: "plan-pin",
-            iconSize: [30, 36],
-            iconAnchor: [15, 34],
+            iconSize: [26, 26],
+            iconAnchor: [13, 13],
           }),
         }).addTo(map),
       );
       map.fitBounds(
         pts.map((p) => [p.lat, p.lng]),
-        { padding: [40, 40], maxZoom: 15 },
+        { paddingTopLeft: [30, 40 + safeTop()], paddingBottomRight: [30, 50], maxZoom: 15 },
       );
     })
     .catch(() => {
@@ -3972,6 +3973,15 @@ function drawPlanMap(tp, color = "#6e1b2d") {
     });
 }
 const DAY_COLORS = ["#6E1B2D", "#B45309", "#1F4E79", "#3F7A55", "#7C5CBF", "#0E7490", "#9D174D"];
+// Clean, colourful map without place labels (no foreign-language names); attribution kept.
+const planTiles = () =>
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png", {
+    maxZoom: 19,
+    subdomains: "abcd",
+    attribution: "&copy; OpenStreetMap &copy; CARTO",
+  });
+const safeTop = () =>
+  parseInt(getComputedStyle(document.documentElement).getPropertyValue("--safe-t")) || 0;
 function drawTripMap() {
   const el = $("#planMap");
   if (!el) return;
@@ -3981,12 +3991,8 @@ function drawTripMap() {
       haiq.planMap?.remove();
       const map = L.map(el, { zoomControl: false, scrollWheelZoom: false });
       haiq.planMap = map;
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 18,
-        attribution: "&copy; OpenStreetMap",
-      }).addTo(map);
+      planTiles().addTo(map);
       const all = [];
-      const labeled = [];
       state.plan.forEach((d, k) => {
         const pts = dayPlan(d)
           .stops.map((st) => coords(st.entity))
@@ -3995,27 +4001,26 @@ function drawTripMap() {
         const color = DAY_COLORS[k % DAY_COLORS.length];
         L.polyline(
           pts.map((p) => [p.lat, p.lng]),
-          { color, weight: 3, dashArray: "2 8", lineCap: "round" },
+          { color, weight: 4, opacity: 0.85, lineCap: "round", lineJoin: "round" },
         ).addTo(map);
-        pts.forEach((p, j) => {
-          const m = L.marker([p.lat, p.lng], {
+        pts.forEach((p) => {
+          L.marker([p.lat, p.lng], {
             icon: L.divIcon({
-              html: `<b style="background:${color}"></b>`,
-              className: "plan-dot",
-              iconSize: [18, 18],
-              iconAnchor: [9, 9],
+              html: `<b style="background:${color}">${k + 1}</b>`,
+              className: "plan-pin",
+              iconSize: [26, 26],
+              iconAnchor: [13, 13],
             }),
           }).addTo(map);
-          const crowded = labeled.some((q) => haversine(q, p) < 30);
-          if (j === 0 && !crowded && labeled.push(p))
-            m.bindTooltip(
-              `${ht(`Day ${k + 1}`, `День ${k + 1}`)} · ${escapeHtml(ruDayTitle(d.title))}`,
-              { permanent: true, direction: "top", offset: [0, -8], className: "plan-flag" },
-            );
           all.push([p.lat, p.lng]);
         });
       });
-      if (all.length) map.fitBounds(all, { padding: [50, 40], maxZoom: 12 });
+      if (all.length)
+        map.fitBounds(all, {
+          paddingTopLeft: [30, 40 + safeTop()],
+          paddingBottomRight: [30, 50],
+          maxZoom: 13,
+        });
       else map.setView([BASE.lat, BASE.lng], 9);
     })
     .catch(() => {
@@ -4549,6 +4554,83 @@ document.addEventListener("input", (e) => {
   inp.focus();
   inp.setSelectionRange(pos, pos);
 });
+// "Build my plan" from picked places only: group by area (like the Lovable prototype).
+// Yerevan places together, Garni+Geghard, Khor Virap+Noravank, Sevan+Dilijan, Tatev alone;
+// max 4 sights a day, a food place at lunch on Yerevan days, free days at the end.
+function buildPickedPlan() {
+  const inputs = getPlannerInputs();
+  const n = Math.max(1, Math.min(7, inputs.days || state.plan.length || 1));
+  const cl = (id) => tripClusters.find((c) => c.id === id);
+  const AREA = ["yerevan", "garni-geghard", "ararat-vayots-dzor", "sevan-dilijan", "tatev-syunik"];
+  const areaOf = (id) => AREA.slice(1).find((a) => cl(a)?.baseStops.includes(id)) || "yerevan";
+  const ids = [...new Set(state.planner.anchors)].filter((id) => getEntityById(id));
+  const food = ids.filter((id) => PICK_FOOD_IDS.includes(id));
+  const sights = ids.filter((id) => !PICK_FOOD_IDS.includes(id));
+  let buckets = [];
+  AREA.forEach((a) => {
+    const list = sights.filter((id) => areaOf(id) === a);
+    const size = a === "tatev-syunik" ? 1 : 4;
+    for (let i = 0; i < list.length; i += size)
+      buckets.push({ area: a, sights: list.slice(i, i + size), food: [] });
+  });
+  if (!buckets.length && food.length) buckets.push({ area: "yerevan", sights: [], food: [] });
+  while (buckets.length > n) {
+    let best = null;
+    for (let i = 0; i < buckets.length; i++)
+      for (let j = i + 1; j < buckets.length; j++) {
+        const t = buckets[i].area === "tatev-syunik" || buckets[j].area === "tatev-syunik";
+        const sc = (t ? 100 : 0) + buckets[i].sights.length + buckets[j].sights.length;
+        if (!best || sc < best.sc) best = { i, j, sc };
+      }
+    buckets[best.i].sights.push(...buckets[best.j].sights);
+    buckets.splice(best.j, 1);
+  }
+  const rest = [...food];
+  buckets.forEach((b) => {
+    if (rest.length && b.area === "yerevan" && b.sights.length) b.food.push(rest.shift());
+  });
+  while (rest.length && buckets.length) {
+    const t =
+      [...buckets]
+        .filter((b) => b.area !== "tatev-syunik")
+        .sort((x, y) => x.food.length - y.food.length || x.sights.length - y.sights.length)[0] ||
+      buckets[0];
+    t.food.push(rest.shift());
+  }
+  let yerevanDays = 0;
+  const days = buckets.map((b) => {
+    const st = [...b.sights];
+    if (b.food.length) {
+      const at = st.length >= 2 ? 2 : st.length;
+      st.splice(at, 0, b.food[0]);
+      st.push(...b.food.slice(1));
+    }
+    const cid =
+      b.area !== "yerevan"
+        ? b.area
+        : b.sights.length
+          ? yerevanDays++
+            ? "yerevan-free"
+            : "yerevan-arrival"
+          : "yerevan-food";
+    return { cluster: cl(cid), stops: st };
+  });
+  while (days.length < n) days.push({ cluster: cl("yerevan-free"), stops: [] });
+  return days.map(({ cluster, stops }) => {
+    const day = {
+      clusterId: cluster.id,
+      title: cluster.title,
+      region: cluster.region,
+      note: cluster.note,
+      driveLevel: cluster.driveLevel,
+      transportNote:
+        cluster.driveLevel !== "none" ? "Tour/driver recommended" : "Walk/taxi within Yerevan",
+      stops,
+    };
+    day.estimatedCost = estimateDailyCost(day, inputs);
+    return day;
+  });
+}
 // Before the main "build" handler runs: the region follows the picked places; "I'll do it myself" keeps only them.
 document.addEventListener(
   "click",

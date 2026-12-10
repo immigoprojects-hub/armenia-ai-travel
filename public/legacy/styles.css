@@ -7131,3 +7131,20 @@ html.wiz-mode #plannerRoot {
   font: 800 15px/1 var(--font);
   font-style: normal;
 }
+/* Plan map: modern, bright, taller */
+.pp-map-wrap {
+  height: calc(280px + var(--safe-t, 0px));
+}
+.pp-map-wrap .leaflet-tile-pane {
+  filter: none;
+}
+.pp-map-wrap .plan-pin b {
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+  border-width: 2px;
+}
+.pp-map-wrap .leaflet-control-attribution {
+  font-size: 9px;
+  background: rgba(255, 255, 255, 0.7);
+}
