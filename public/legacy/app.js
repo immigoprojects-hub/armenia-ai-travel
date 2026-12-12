@@ -2845,12 +2845,16 @@ document.addEventListener("click", (event) => {
       if (state.planner.anchors.length) {
         state.plan = buildPickedPlan();
         if (state.planner.fill !== false) fillThinDays();
+        // "First day in Yerevan" only on day 1; later Yerevan days are a city walk
+        state.plan.forEach((d, i) => {
+          if (i > 0 && d.clusterId === "yerevan-arrival") d.title = "Yerevan walk";
+        });
         persistTrip();
       }
       state.plannerView = "result";
       state.expandedDays = new Set([0]);
       haiq.planDay = 0;
-      haiq.planTab = "overview";
+      haiq.planTab = "day";
       haiq.wiz = 0;
       renderAll();
       openScreen("tripScreen");
@@ -3892,6 +3896,7 @@ const RU_DESC = {
   "crumbs-bread-factory": "Пекарня-кафе: завтраки, хлеб, выпечка, кофе.",
 };
 Object.assign(ruWords, {
+  "Yerevan walk": "Прогулка по Еревану",
   "Tufenkian Old Dilijan": "Туфенкян Старый Дилижан",
   "Tufenkian Historic Yerevan Hotel": "Отель Туфенкян Исторический Ереван",
   "Confirm check-in time and availability with the hotel.":
@@ -4116,6 +4121,17 @@ function planStopsHtml(k) {
     })
     .join("");
 }
+// "All days": one simple card per day — big title, photos of its places; tap opens the day
+function overviewDay(k) {
+  const tp = dayPlan(state.plan[k]);
+  const names = tp.stops.map((st) => placeLabel(st.entity));
+  return `<button class="lp-ov" data-plan-day="${k}"><span class="lp-ov-top"><i style="background:${dayColor(k)}"></i>${escapeHtml(dayPill(k))}</span><b>${escapeHtml(ruDayTitle(state.plan[k].title))}</b><span class="lp-ov-ph">${tp.stops
+    .slice(0, 4)
+    .map((st) => img(st.entity))
+    .join(
+      "",
+    )}</span><small>${names.length ? escapeHtml(names.join(" · ")) : ht("Free day — tap to add places", "Свободный день — нажмите, чтобы добавить места")}</small></button>`;
+}
 function dayTotalLine(k) {
   const tp = dayPlan(state.plan[k]);
   if (tp.stops.length < 2) return "";
@@ -4179,7 +4195,7 @@ function renderHaiqPlan() {
   }
   const n = state.plan.length;
   const i = Math.min(haiq.planDay ?? currentDayIndex(), n - 1);
-  const all = haiq.planTab !== "day";
+  const all = haiq.planTab === "overview";
   const title =
     (state.planner.region || "daytrips") === "yerevan"
       ? ht("Yerevan", "Ереван")
@@ -4188,9 +4204,10 @@ function renderHaiqPlan() {
     ? `${planDateLabel(0, true)} – ${planDateLabel(n - 1, true)}`
     : ht("dates flexible", "даты гибкие");
   const days = (all ? state.plan.map((_, k) => k) : [i])
-    .map(
-      (k) =>
-        `<section class="lp-day">${all ? `<h2 class="lp-day-h"><i style="background:${dayColor(k)}"></i>${escapeHtml(dayPill(k))} <span>· ${escapeHtml(ruDayTitle(state.plan[k].title))}</span></h2>` : `<p class="lp-day-sub">${escapeHtml(ruDayTitle(state.plan[k].title))}</p>`}${dayTotalLine(k)}${planStopsHtml(k)}${!all || dayPlan(state.plan[k]).stops.length < 3 ? recoRow(k) : ""}<button class="lp-add" data-add-day="${k}">＋ ${ht("Add a place to this day", "Добавить место в этот день")}</button>${k === 0 ? stayCard() : ""}</section>`,
+    .map((k) =>
+      all
+        ? overviewDay(k)
+        : `<section class="lp-day"><h2 class="lp-day-big">${escapeHtml(ruDayTitle(state.plan[k].title))}</h2>${dayTotalLine(k)}${planStopsHtml(k)}${recoRow(k)}<button class="lp-add" data-add-day="${k}">＋ ${ht("Add a place", "Добавить место")}</button>${stayCard()}</section>`,
     )
     .join("");
   const saved = state.saved.map(getEntityById).filter(Boolean);

@@ -7567,3 +7567,184 @@ html.wiz-mode #plannerRoot {
 .bk-ic svg * {
   stroke: #fff !important;
 }
+
+/* ---------- Bigger & calmer plan (phone review: "too small, too much") ---------- */
+.lp .pp-h1 {
+  font-size: 30px;
+}
+.lp .pp-sub {
+  font-size: 16px;
+}
+.lp-pills button {
+  min-height: 50px;
+  padding: 0 18px;
+  font-size: 16px;
+}
+.lp-day-big {
+  margin: 18px 0 4px;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #211d22;
+}
+.lp-total {
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+.lp-stop {
+  gap: 12px;
+  padding: 10px;
+  border-radius: 20px;
+}
+.lp-grip {
+  width: 22px;
+  opacity: 0.45;
+}
+.lp-thumb {
+  width: 76px;
+  height: 76px;
+  border-radius: 16px;
+}
+.lp-thumb i {
+  width: 26px;
+  height: 26px;
+  font-size: 14px;
+  line-height: 26px;
+}
+.lp-copy b {
+  font-size: 19px;
+  white-space: normal;
+  line-height: 1.2;
+}
+.lp-copy small {
+  margin-top: 4px;
+  font-size: 15px;
+}
+.lp-more {
+  font-size: 26px;
+}
+.lp-move {
+  padding: 10px 0 10px 50px;
+  font-size: 15px;
+}
+.lp-move a {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 15px;
+  border-radius: 20px;
+}
+.lp-reco p {
+  font-size: 16px;
+  color: #211d22;
+}
+.lp-reco-card {
+  width: 270px;
+  padding: 10px;
+}
+.lp-reco-ph {
+  width: 70px;
+  height: 70px;
+}
+.lp-reco-name {
+  font-size: 16px;
+}
+.lp-reco-add {
+  width: 46px;
+  height: 46px;
+  font-size: 24px;
+}
+.lp-add {
+  min-height: 58px;
+  font-size: 17px;
+  border-radius: 20px;
+}
+.lp-stay b {
+  font-size: 18px;
+}
+.lp-stay p {
+  font-size: 15px;
+}
+.lp-stay-btn {
+  min-height: 48px;
+  font-size: 16px;
+  padding: 0 20px;
+  border-radius: 24px;
+}
+/* All days: one big card per day */
+.lp-ov {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #e8dfd2;
+  border-radius: 22px;
+  background: #fffdf9;
+  text-align: left;
+}
+.lp-ov-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #6b6470;
+}
+.lp-ov-top i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.lp-ov b {
+  display: block;
+  margin: 6px 0 12px;
+  font-size: 21px;
+  font-weight: 800;
+  color: #211d22;
+  line-height: 1.2;
+}
+.lp-ov-ph {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.lp-ov-ph img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
+  background: #eee6da;
+}
+.lp-ov small {
+  display: block;
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: #4a4450;
+}
+/* Sheets and tiles a bit larger too */
+.lp-act {
+  min-height: 60px;
+  font-size: 17px;
+}
+.lp-sheet-t {
+  font-size: 20px;
+}
+.lp-tile-main b {
+  font-size: 16px;
+}
+.lp-tile-main small {
+  font-size: 13px;
+}
+.lp-toast {
+  font-size: 16px;
+  padding: 12px 12px 12px 18px;
+}
+.lp-toast button {
+  min-height: 44px;
+  font-size: 15px;
+}
+.lp-fab {
+  min-height: 56px;
+  font-size: 17px;
+}
