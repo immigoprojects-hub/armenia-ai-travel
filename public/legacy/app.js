@@ -2920,7 +2920,7 @@ async function loadGooglePlacesEnrichment() {
   }
 }
 
-/* HAIQ — mock-only presentation layer. Original routing algorithms retained. */
+/* Gnanq — mock-only presentation layer. Original routing algorithms retained. */
 const haiq = { lang: "en", wallet: [], filter: "all", geo: null, nearOpen: false };
 const ht = (en, ru) => (haiq.lang === "ru" ? ru : en);
 const araSrc = () =>
@@ -3248,7 +3248,7 @@ function nearBodyTemplate(id) {
       ? `<p class="explore-loading">${ht("Finding where you are…", "Ищем, где вы…")}</p>`
       : `<article class="near-ask"><span aria-hidden="true">📍</span><h3>${ht("See what’s around you", "Посмотрите, что рядом")}</h3><p>${ht("Cafés, restaurants, bars and sights within a 15-minute walk, nearest first. Your location stays on your phone and is used only for this search.", "Кафе, рестораны, бары и интересные места в 15 минутах пешком, ближайшие сверху. Геолокация используется только для этого поиска.")}</p><button class="tour-btn near-btn" data-near-locate>${ht("Use my location", "Определить, где я")}</button><button class="text-link" data-near-center>${ht("Show central Yerevan instead", "Показать центр Еревана")}</button></article>`;
   if (g.error)
-    return `<article class="near-ask"><span aria-hidden="true">📍</span><h3>${ht("Location is off", "Геолокация выключена")}</h3><p>${ht("Allow location for HAIQ in your phone settings, or look around central Yerevan.", "Разрешите геолокацию для HAIQ в настройках телефона или посмотрите центр Еревана.")}</p><button class="tour-btn near-btn" data-near-center>${ht("Show central Yerevan", "Показать центр Еревана")}</button><button class="text-link" data-near-locate>${ht("Try again", "Попробовать снова")}</button></article>`;
+    return `<article class="near-ask"><span aria-hidden="true">📍</span><h3>${ht("Location is off", "Геолокация выключена")}</h3><p>${ht("Allow location for Gnanq in your phone settings, or look around central Yerevan.", "Разрешите геолокацию для Gnanq в настройках телефона или посмотрите центр Еревана.")}</p><button class="tour-btn near-btn" data-near-center>${ht("Show central Yerevan", "Показать центр Еревана")}</button><button class="text-link" data-near-locate>${ht("Try again", "Попробовать снова")}</button></article>`;
   const kind = id === "near" ? "all" : id.slice(5);
   const key = `${kind}:${haiq.lang}:${g.lat.toFixed(3)}:${g.lng.toFixed(3)}`;
   const data = nearCache[key];
@@ -3344,8 +3344,8 @@ function renderExploreSection(sel, id, withGroups) {
   const meta = EXPLORE.find((c) => c[0] === id);
   const key = `${id}:${haiq.lang}`;
   const head = withGroups
-    ? `<p class="eyebrow">HAIQ · ${ht("NEAR ME", "РЯДОМ")}</p><h1 class="display-sm">${ht("What’s around", "Что рядом")}</h1>`
-    : `<p class="eyebrow">HAIQ · ${ht("TOURS", "ТУРЫ")}</p><h1 class="display-sm">${ht("Tours & day trips", "Туры и экскурсии")}</h1>`;
+    ? `<p class="eyebrow">Gnanq · ${ht("NEAR ME", "РЯДОМ")}</p><h1 class="display-sm">${ht("What’s around", "Что рядом")}</h1>`
+    : `<p class="eyebrow">Gnanq · ${ht("TOURS", "ТУРЫ")}</p><h1 class="display-sm">${ht("Tours & day trips", "Туры и экскурсии")}</h1>`;
   const groups = withGroups
     ? `<div class="explore-groups">${EXPLORE_GROUPS.map(([g, en, ru]) => `<button class="explore-group ${g === meta[4] ? "active" : ""}" data-explore-group="${g}">${ht(en, ru)}</button>`).join("")}</div>`
     : "";
@@ -3458,12 +3458,12 @@ function showCoupon(id) {
   renderMyTrip();
   renderDeals();
   $("#haiqDetail").innerHTML =
-    `<div class="coupon-modal"><p class="eyebrow">HAIQ · ${ht("SAMPLE COUPON", "ПРИМЕР КУПОНА")}</p><h2>${c.partner}</h2><strong class="coupon-big">${c.off}% ${ht("off", "скидка")}</strong><p class="coupon-modal-save">${ht("Save about", "Экономия около")} ${fmtAmd(couponSave(c))}</p>${couponTermsTemplate(c)}<img class="qr-image" src="/assets/coupons/${id}.png" alt="Sample ${c.partner} coupon QR" width="256" height="256"><p>${ht("Saved to your wallet", "Сохранено в вашем кошельке")} ✓</p><small>${ht("Valid until", "До")} ${c.until} · ${c.distance}</small><p class="mock-note">${ht("Demo QR · cannot be redeemed. Partners and discounts are illustrative.", "Демо QR · не действует. Партнёры и скидки приведены для примера.")}</p><button class="btn-primary" data-wallet-open>${ht("Open my wallet", "Открыть кошелёк")} ↗</button></div>`;
+    `<div class="coupon-modal"><p class="eyebrow">Gnanq · ${ht("SAMPLE COUPON", "ПРИМЕР КУПОНА")}</p><h2>${c.partner}</h2><strong class="coupon-big">${c.off}% ${ht("off", "скидка")}</strong><p class="coupon-modal-save">${ht("Save about", "Экономия около")} ${fmtAmd(couponSave(c))}</p>${couponTermsTemplate(c)}<img class="qr-image" src="/assets/coupons/${id}.png" alt="Sample ${c.partner} coupon QR" width="256" height="256"><p>${ht("Saved to your wallet", "Сохранено в вашем кошельке")} ✓</p><small>${ht("Valid until", "До")} ${c.until} · ${c.distance}</small><p class="mock-note">${ht("Demo QR · cannot be redeemed. Partners and discounts are illustrative.", "Демо QR · не действует. Партнёры и скидки приведены для примера.")}</p><button class="btn-primary" data-wallet-open>${ht("Open my wallet", "Открыть кошелёк")} ↗</button></div>`;
   $("#haiqDialog").showModal();
 }
 function showFirstDay() {
   $("#haiqDetail").innerHTML =
-    `<div class="guide-content"><p class="eyebrow">${ht("BAREV, ARMENIA", "БАРЕВ, АРМЕНИЯ")}</p><h2 class="display-sm">${ht("First day in Armenia", "Первый день в Армении")}</h2><p class="mock-note">${ht("Check live details before you travel", "Проверяйте актуальные сведения перед поездкой")}</p><div class="guide-list"><article><span>◉</span><div><h3>eSIM</h3><p>${ht("Compare Armenia data plans and check your phone’s eSIM compatibility.", "Сравните тарифы для Армении и проверьте поддержку eSIM на телефоне.")}</p><a class="text-link" href="https://www.airalo.com/armenia-esim" target="_blank" rel="noreferrer">Airalo ↗</a></div></article><article><span>֏</span><div><h3>${ht("Exchange rate today", "Курс драма сегодня")}</h3><p>${ht("Compare banks and exchange offices in Yerevan.", "Сравните банки и обменники Еревана.")}</p><a class="text-link" href="https://rate.am/" target="_blank" rel="noreferrer">rate.am ↗</a></div></article><article><span>${ICON.car}</span><div><h3>${ht("Upper Lars border", "Граница Верхний Ларс")}</h3><p>${ht("HAIQ doesn’t show live border status. Weather and queues change quickly; check official updates before departure.", "HAIQ не показывает текущий статус границы. Погода и очереди быстро меняются — проверяйте официальные сведения перед выездом.")}</p><a class="text-link" href="https://www.rs.ge/" target="_blank" rel="noreferrer">${ht("Georgia Revenue Service", "Служба доходов Грузии")} ↗</a></div></article><article><span>${ICON.nav}</span><div><h3>Yandex Go</h3><p>${ht("A ride from the airport or around Yerevan. Confirm your fare in the app.", "Поездка из аэропорта или по Еревану. Проверяйте стоимость в приложении.")}</p><a class="text-link" href="https://go.yandex/" target="_blank" rel="noreferrer">${ht("Open Yandex Go", "Открыть Yandex Go")} ↗</a></div></article><article><span>բ</span><div><h3>${ht("A few useful words", "Полезные слова")}</h3><dl class="phrases"><div><dt>Barev · Բարև</dt><dd>${ht("Hello", "Здравствуйте")}</dd></div><div><dt>Shnorhakalutyun · Շնորհակալություն</dt><dd>${ht("Thank you", "Спасибо")}</dd></div><div><dt>Inch arje? · Ի՞նչ արժե</dt><dd>${ht("How much?", "Сколько стоит?")}</dd></div><div><dt>Ayo / Voch · Այո / Ոչ</dt><dd>${ht("Yes / No", "Да / Нет")}</dd></div></dl></div></article></div></div>`;
+    `<div class="guide-content"><p class="eyebrow">${ht("BAREV, ARMENIA", "БАРЕВ, АРМЕНИЯ")}</p><h2 class="display-sm">${ht("First day in Armenia", "Первый день в Армении")}</h2><p class="mock-note">${ht("Check live details before you travel", "Проверяйте актуальные сведения перед поездкой")}</p><div class="guide-list"><article><span>◉</span><div><h3>eSIM</h3><p>${ht("Compare Armenia data plans and check your phone’s eSIM compatibility.", "Сравните тарифы для Армении и проверьте поддержку eSIM на телефоне.")}</p><a class="text-link" href="https://www.airalo.com/armenia-esim" target="_blank" rel="noreferrer">Airalo ↗</a></div></article><article><span>֏</span><div><h3>${ht("Exchange rate today", "Курс драма сегодня")}</h3><p>${ht("Compare banks and exchange offices in Yerevan.", "Сравните банки и обменники Еревана.")}</p><a class="text-link" href="https://rate.am/" target="_blank" rel="noreferrer">rate.am ↗</a></div></article><article><span>${ICON.car}</span><div><h3>${ht("Upper Lars border", "Граница Верхний Ларс")}</h3><p>${ht("Gnanq doesn’t show live border status. Weather and queues change quickly; check official updates before departure.", "Gnanq не показывает текущий статус границы. Погода и очереди быстро меняются — проверяйте официальные сведения перед выездом.")}</p><a class="text-link" href="https://www.rs.ge/" target="_blank" rel="noreferrer">${ht("Georgia Revenue Service", "Служба доходов Грузии")} ↗</a></div></article><article><span>${ICON.nav}</span><div><h3>Yandex Go</h3><p>${ht("A ride from the airport or around Yerevan. Confirm your fare in the app.", "Поездка из аэропорта или по Еревану. Проверяйте стоимость в приложении.")}</p><a class="text-link" href="https://go.yandex/" target="_blank" rel="noreferrer">${ht("Open Yandex Go", "Открыть Yandex Go")} ↗</a></div></article><article><span>բ</span><div><h3>${ht("A few useful words", "Полезные слова")}</h3><dl class="phrases"><div><dt>Barev · Բարև</dt><dd>${ht("Hello", "Здравствуйте")}</dd></div><div><dt>Shnorhakalutyun · Շնորհակալություն</dt><dd>${ht("Thank you", "Спасибо")}</dd></div><div><dt>Inch arje? · Ի՞նչ արժե</dt><dd>${ht("How much?", "Сколько стоит?")}</dd></div><div><dt>Ayo / Voch · Այո / Ոչ</dt><dd>${ht("Yes / No", "Да / Нет")}</dd></div></dl></div></article></div></div>`;
   $("#haiqDialog").showModal();
 }
 const araHistory = [];
@@ -3563,8 +3563,8 @@ function araReply(text) {
   const q = text.toLowerCase();
   if (/скид|купон|deal|coupon/.test(q))
     return ht(
-      "HAIQ has no discounts yet. Tours, stays and eSIM can be booked with partners in the Book tab.",
-      "Скидок в HAIQ пока нет. Туры, жильё и eSIM можно забронировать у партнёров во вкладке «Бронь».",
+      "Gnanq has no discounts yet. Tours, stays and eSIM can be booked with partners in the Book tab.",
+      "Скидок в Gnanq пока нет. Туры, жильё и eSIM можно забронировать у партнёров во вкладке «Бронь».",
     );
   if (/esim|интернет|связ|rate|курс|ларс|border/.test(q))
     return ht(
@@ -4127,7 +4127,7 @@ function stayCard() {
   return `<div class="lp-stay"><button class="lp-stay-x" data-stay-hide aria-label="${ht("Hide", "Скрыть")}">✕</button><b>🏨 ${ht("Where will you stay?", "Где будете жить?")}</b><p>${ht("Hotels and apartments in Yerevan — book on Booking.com.", "Отели и апартаменты в Ереване — бронь на Booking.com.")}</p><a class="lp-stay-btn" href="https://www.booking.com/searchresults.html?ss=Yerevan" target="_blank" rel="noreferrer">${ht("Find a stay", "Найти жильё")} ↗</a></div>`;
 }
 function planShareText() {
-  const lines = [ht("My trip to Armenia — HAIQ", "Моя поездка в Армению — HAIQ"), ""];
+  const lines = [ht("My trip to Armenia — Gnanq", "Моя поездка в Армению — Gnanq"), ""];
   state.plan.forEach((d, k) => {
     lines.push(`${dayPill(k)} · ${ruDayTitle(d.title)}`);
     dayPlan(d).stops.forEach((st, j) =>
@@ -4140,7 +4140,7 @@ function planShareText() {
 async function sharePlan() {
   const text = planShareText();
   try {
-    if (navigator.share) return await navigator.share({ title: "HAIQ", text });
+    if (navigator.share) return await navigator.share({ title: "Gnanq", text });
   } catch (err) {
     if (err?.name === "AbortError") return;
   }
@@ -4990,7 +4990,7 @@ function syncLuxMode() {
 }
 
 renderToday = renderHaiqToday;
-// Book: real partner sites. The traveller pays there; HAIQ takes no payment.
+// Book: real partner sites. The traveller pays there; Gnanq takes no payment.
 function renderHaiqBook() {
   const ph = (id) => {
     const e = getEntityById(id);
@@ -5034,7 +5034,7 @@ function renderHaiqBook() {
         }</div>`
       : "";
   $("#dealsRoot").innerHTML =
-    `<header class="screen-head"><p class="eyebrow">HAIQ · ${ht("BOOK", "БРОНЬ")}</p><h1 class="display-sm">${ht("Book your trip", "Забронировать")}</h1></header>${mine}<h2 class="bk-h2">${ht("Everything for the trip", "Всё для поездки")}</h2><div class="bk-list">` +
+    `<header class="screen-head"><p class="eyebrow">Gnanq · ${ht("BOOK", "БРОНЬ")}</p><h1 class="display-sm">${ht("Book your trip", "Забронировать")}</h1></header>${mine}<h2 class="bk-h2">${ht("Everything for the trip", "Всё для поездки")}</h2><div class="bk-list">` +
     card(
       ph("garni-temple"),
       ht("Tours & day trips", "Туры и экскурсии"),
@@ -5067,7 +5067,7 @@ function renderHaiqBook() {
         true,
       ),
     ) +
-    `</div><p class="mock-note">${ht("HAIQ takes no payment. Prices, payment and cancellation are on the partner site.", "HAIQ не принимает оплату. Цены, оплата и отмена — на сайте партнёра.")}</p>`;
+    `</div><p class="mock-note">${ht("Gnanq takes no payment. Prices, payment and cancellation are on the partner site.", "Gnanq не принимает оплату. Цены, оплата и отмена — на сайте партнёра.")}</p>`;
   localizeHaiq();
 }
 renderDeals = renderHaiqBook;
@@ -5455,7 +5455,7 @@ function welcomeHtml() {
       ht("Ask anything about Armenia, any time.", "Спросите что угодно об Армении, в любое время."),
     ],
   ];
-  return `<div class="welcome"><span class="haiq-logo-mark welcome-mark">հ</span><h1>${ht("Barev! This is HAIQ", "Барев! Это HAIQ")}</h1><p class="welcome-lead">${ht("Your pocket guide to Armenia. Free, no registration.", "Ваш карманный гид по Армении. Бесплатно и без регистрации.")}</p><ul class="welcome-list">${rows.map(([i, t, d]) => `<li><span class="welcome-ico">${i}</span><div><strong>${t}</strong><small>${d}</small></div></li>`).join("")}</ul><div class="welcome-lang lang-switch"><button data-lang="en" class="${haiq.lang === "en" ? "active" : ""}">English</button><button data-lang="ru" class="${haiq.lang === "ru" ? "active" : ""}">Русский</button></div><button class="primary-button welcome-go" data-welcome-done>${ht("Start", "Начать")}</button></div>`;
+  return `<div class="welcome"><span class="haiq-logo-mark welcome-mark">հ</span><h1>${ht("Barev! This is Gnanq", "Барев! Это Gnanq")}</h1><p class="welcome-lead">${ht("Your pocket guide to Armenia. Free, no registration.", "Ваш карманный гид по Армении. Бесплатно и без регистрации.")}</p><ul class="welcome-list">${rows.map(([i, t, d]) => `<li><span class="welcome-ico">${i}</span><div><strong>${t}</strong><small>${d}</small></div></li>`).join("")}</ul><div class="welcome-lang lang-switch"><button data-lang="en" class="${haiq.lang === "en" ? "active" : ""}">English</button><button data-lang="ru" class="${haiq.lang === "ru" ? "active" : ""}">Русский</button></div><button class="primary-button welcome-go" data-welcome-done>${ht("Start", "Начать")}</button></div>`;
 }
 // Three quick questions after the welcome card. Answers stay on the phone ("haiq-prefs").
 const ONB = [
@@ -5551,7 +5551,7 @@ document
   .querySelector(".app-shell")
   .insertAdjacentHTML(
     "afterbegin",
-    `<header class="haiq-header"><a class="haiq-logo" href="/" aria-label="HAIQ home"><span class="haiq-logo-mark">հ</span><span><strong>HAIQ<span class="logo-dot">.</span></strong><small>ARMENIA TRAVEL GUIDE</small></span></a><div class="haiq-header-right"><span class="location-label">${ICON.pin} Yerevan, Armenia</span><button class="header-ara" data-open-concierge aria-label="Ask Ara"><img src="${araSrc()}" alt="" width="60" height="60">Ara</button><div class="lang-switch" aria-label="Language"><button data-lang="en" class="active" aria-pressed="true">EN</button><button data-lang="ru" aria-pressed="false">RU</button></div></div></header>`,
+    `<header class="haiq-header"><a class="haiq-logo" href="/" aria-label="Gnanq home"><span class="haiq-logo-mark">Գ</span><span><strong>Gnanq<span class="logo-dot">.</span></strong><small>ARMENIA TRAVEL GUIDE</small></span></a><div class="haiq-header-right"><span class="location-label">${ICON.pin} Yerevan, Armenia</span><button class="header-ara" data-open-concierge aria-label="Ask Ara"><img src="${araSrc()}" alt="" width="60" height="60">Ara</button><div class="lang-switch" aria-label="Language"><button data-lang="en" class="active" aria-pressed="true">EN</button><button data-lang="ru" aria-pressed="false">RU</button></div></div></header>`,
   );
 {
   const saved = readStored("haiq-lang", null);

@@ -11,13 +11,13 @@ const LEGACY_STYLES_HREF = "/legacy/styles.css";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "HAIQ — Armenia Travel Guide" },
+      { title: "Gnanq — Armenia Travel Guide" },
       {
         name: "description",
         content:
           "Explore Armenia with Ara, your friendly travel guide. Plan your days, discover nearby places and collect local coupons in English or Russian.",
       },
-      { property: "og:title", content: "HAIQ — Armenia Travel Guide" },
+      { property: "og:title", content: "Gnanq — Armenia Travel Guide" },
       {
         property: "og:description",
         content:
