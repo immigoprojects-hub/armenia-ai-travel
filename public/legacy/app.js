@@ -3974,12 +3974,11 @@ function drawPlanMap(tp, color = "#6e1b2d") {
     });
 }
 const DAY_COLORS = ["#6E1B2D", "#B45309", "#1F4E79", "#3F7A55", "#7C5CBF", "#0E7490", "#9D174D"];
-// Clean, colourful map without place labels (no foreign-language names); attribution kept.
+// Standard OpenStreetMap tiles (no key needed), shown in true colours (no sepia filter).
 const planTiles = () =>
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png", {
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
-    subdomains: "abcd",
-    attribution: "&copy; OpenStreetMap &copy; CARTO",
+    attribution: "&copy; OpenStreetMap",
   });
 const safeTop = () =>
   parseInt(getComputedStyle(document.documentElement).getPropertyValue("--safe-t")) || 0;

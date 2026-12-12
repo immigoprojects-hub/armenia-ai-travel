@@ -7554,4 +7554,16 @@ html.wiz-mode #plannerRoot {
   width: 20px;
   height: 20px;
 }
-.bk-esim svg, .bk-esim svg * { stroke: #fff !important; color: #fff; }
+.bk-esim svg,
+.bk-esim svg * {
+  stroke: #fff !important;
+  color: #fff;
+}
+.pp-map-wrap .leaflet-tile-pane,
+.wl-wiz-map .leaflet-tile-pane {
+  filter: saturate(0.9) contrast(1.02);
+}
+.bk-ic svg,
+.bk-ic svg * {
+  stroke: #fff !important;
+}
