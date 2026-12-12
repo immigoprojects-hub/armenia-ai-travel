@@ -15,13 +15,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Explore Armenia with Ara, your friendly travel guide. Plan your days, discover nearby places and collect local coupons in English or Russian.",
+          "Explore Armenia with Arev, your friendly travel guide. Plan your days, discover nearby places and book tours in English or Russian.",
       },
       { property: "og:title", content: "Gnanq — Armenia Travel Guide" },
       {
         property: "og:description",
         content:
-          "Meet Ara and discover Armenia through daily plans, nearby discoveries and local offers in English and Russian.",
+          "Meet Arev and discover Armenia through daily plans, nearby discoveries and tours in English and Russian.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

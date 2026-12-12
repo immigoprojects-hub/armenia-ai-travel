@@ -21,7 +21,7 @@ const placeIndex = entities
   .map((e) => `${e.id}: ${e.name} (${e.category ?? "place"}, ${e.cityRegion ?? "Armenia"})`)
   .join("\n");
 
-// Tools let Ara act inside the app instead of only describing what to do.
+// Tools let Arev act inside the app instead of only describing what to do.
 // The client validates every action again before running it.
 const TOOLS = [
   {
@@ -62,7 +62,7 @@ const TOOLS = [
 
 function systemPrompt(lang: "en" | "ru", trip: string, live: string): string {
   return [
-    "You are Ara, the friendly guide inside Gnanq — Armenia Travel Guide, a mobile app for tourists in Armenia.",
+    "You are Arev, the friendly guide inside Gnanq — Armenia Travel Guide, a mobile app for tourists in Armenia.",
     "Personality: warm Armenian host, light humour, occasionally a word of Armenian (Barev, Shnorhakalutyun, Apres). Short answers: 2–4 sentences, or a short list.",
     `Always answer in ${lang === "ru" ? "Russian" : "English"}.`,
     "Help with: what to see and eat, planning a day, getting around (Yandex Go, minibuses), weather-appropriate ideas, first-day tips (eSIM, cash, AMD), the Upper Lars border in general terms.",
@@ -173,7 +173,7 @@ export async function araChat(request: Request): Promise<Response> {
       signal: AbortSignal.timeout(20000),
     });
     if (!response.ok) {
-      console.error("Ara chat provider error", response.status);
+      console.error("Arev chat provider error", response.status);
       return Response.json({ status: "provider_error" }, { status: 502 });
     }
     const data = (await response.json()) as { content?: ContentBlock[] };
@@ -188,7 +188,7 @@ export async function araChat(request: Request): Promise<Response> {
       return Response.json({ status: "provider_error" }, { status: 502 });
     return Response.json({ status: "ok", reply, actions });
   } catch (error) {
-    console.error("Ara chat failed", error);
+    console.error("Arev chat failed", error);
     return Response.json({ status: "provider_error" }, { status: 502 });
   }
 }

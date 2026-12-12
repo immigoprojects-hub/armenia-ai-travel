@@ -3005,7 +3005,7 @@ const coupons = [
   },
 ];
 // Live weather for Yerevan from Open-Meteo (free, no key). Until it loads, or if it
-// fails, Ara greets without numbers instead of showing made-up weather.
+// fails, Arev greets without numbers instead of showing made-up weather.
 const WEATHER_CODES = [
   [[0], "☀", "Sunny", "Солнечно"],
   [[1, 2], "🌤", "Partly cloudy", "Переменная облачность"],
@@ -3093,7 +3093,7 @@ function renderHaiqToday() {
 </div></section>`;
   const stops = p.stops.slice(0, 4);
   const plan = stops.length
-    ? `<section class="t2-section"><div class="t2-head t2-pad"><div><p class="t2-kicker">${ht("ARA’S PLAN FOR TODAY", "ПЛАН АРЫ НА СЕГОДНЯ")}</p><h2>${ht("Your day", "Ваш день")}</h2></div><button class="text-link" data-screen-target="mapScreen">${ht("Map", "Карта")}</button></div><div class="t2-cards">${stops
+    ? `<section class="t2-section"><div class="t2-head t2-pad"><div><p class="t2-kicker">${ht("AREV’S PLAN FOR TODAY", "ПЛАН АРЫ НА СЕГОДНЯ")}</p><h2>${ht("Your day", "Ваш день")}</h2></div><button class="text-link" data-screen-target="mapScreen">${ht("Map", "Карта")}</button></div><div class="t2-cards">${stops
         .map(
           (s) =>
             `<button class="t2-card detail-button" data-id="${s.entity.id}"><img src="${entityImage(s.entity)}" ${imageFallbackAttr(s.entity)} alt="" loading="lazy" width="400" height="300"><span class="t2-card-shade"></span><span class="t2-card-copy"><small>${fmtTime(s.arrive)}</small><strong>${escapeHtml(shortName(s.entity))}</strong></span></button>`,
@@ -3104,7 +3104,7 @@ function renderHaiqToday() {
 <header class="t2-top"><p class="t2-loc">${ICON.pin} ${ht("Yerevan", "Ереван")}<span id="t2Weather">${weatherShort()}</span></p><h1>${greetingText()}</h1></header>
 ${tools}${events}${plan}
 <p class="prototype-note">${ht("Places & hours from Google", "Места и часы — из Google")}</p>
-<button class="t2-ask" data-open-concierge><img src="${araSrc()}" alt="" width="64" height="64"><span>${ht("Ask Ara…", "Спросить Ару…")}</span><i aria-hidden="true">↑</i></button>
+<button class="t2-ask" data-open-concierge><img src="${araSrc()}" alt="" width="64" height="64"><span>${ht("Ask Arev…", "Спросить Арева…")}</span><i aria-hidden="true">↑</i></button>
 </div>`;
 }
 /* ---------- Explore: live places by category (Google Places) ---------- */
@@ -3254,7 +3254,7 @@ function nearBodyTemplate(id) {
   const data = nearCache[key];
   if (!data) {
     loadNear(kind, key, g).then(() => (haiq.explore || "near") === id && renderExploreScreen());
-    return `<p class="explore-loading">${ht("Ara is looking around…", "Ара осматривается…")}</p>`;
+    return `<p class="explore-loading">${ht("Arev is looking around…", "Арев осматривается…")}</p>`;
   }
   if (data.status === "outside")
     return `<p class="explore-empty">${ht("You seem to be outside Armenia. Showing places works once you’re here — or look around central Yerevan.", "Похоже, вы не в Армении. Места рядом заработают, когда будете здесь, — или посмотрите центр Еревана.")}</p><button class="text-link" data-near-center>${ht("Show central Yerevan", "Показать центр Еревана")}</button>`;
@@ -3331,7 +3331,7 @@ function exploreBody(id, key, meta) {
   return (
     intro +
     (exploreCache[key] ||
-      `<p class="explore-loading">${ht("Ara is looking around…", "Ара осматривается…")}</p>`)
+      `<p class="explore-loading">${ht("Arev is looking around…", "Арев осматривается…")}</p>`)
   );
 }
 function renderExploreScreen() {
@@ -3482,7 +3482,7 @@ function todayHoursLine(google, date = new Date()) {
   if (!Array.isArray(lines) || lines.length !== 7) return "";
   return String(lines[(date.getDay() + 6) % 7] || "");
 }
-// Real hours and ratings Ara may quote. Only places Google returned data for.
+// Real hours and ratings Arev may quote. Only places Google returned data for.
 function livePlacesSummary() {
   return Object.keys(state.googlePlaces || {})
     .map((id) => {
@@ -3555,7 +3555,7 @@ async function askAra(text) {
       return reply;
     }
   } catch {
-    /* fall back to Ara's built-in answers */
+    /* fall back to Arev's built-in answers */
   }
   return araReply(text);
 }
@@ -3582,8 +3582,8 @@ function araReply(text) {
       "Начните со свежего лаваша, долмы и армянского кофе. Lavash и библиотека Мирзояна — отличный выбор. Загляните в «Рядом» или «Скидки».",
     );
   return ht(
-    "Barev! I’m Ara. Your route is ready in My Trip, and I’ve picked a few discoveries in Nearby. Ask me about food, rain, day trips or your first day in Armenia.",
-    "Барев! Я Ара. Ваш маршрут готов в «Моей поездке», а в «Рядом» есть мои рекомендации. Спросите про еду, дождь, поездки или первый день в Армении.",
+    "Barev! I’m Arev. Your route is ready in My Trip, and I’ve picked a few discoveries in Nearby. Ask me about food, rain, day trips or your first day in Armenia.",
+    "Барев! Я Арев. Ваш маршрут готов в «Моей поездке», а в «Рядом» есть мои рекомендации. Спросите про еду, дождь, поездки или первый день в Армении.",
   );
 }
 const ruWords = {
@@ -3597,8 +3597,8 @@ const ruWords = {
   Explore: "Обзор",
   "Near me": "Рядом",
   Tours: "Туры",
-  Ara: "Ара",
-  "Ask Ara": "Спросить Ару",
+  Arev: "Арев",
+  "Ask Arev": "Спросить Арева",
   "Your local friend": "Ваш местный друг",
   "Sample replies · not live AI": "Примеры ответов · не настоящий ИИ",
   "Where should Armenia take you?": "Куда вас приведёт Армения?",
@@ -3787,7 +3787,7 @@ function localizeHaiq() {
       }
     } else node.textContent = node._en;
   }
-  $("#chatInput").placeholder = ht("Ask Ara about Armenia…", "Спросите Ару об Армении…");
+  $("#chatInput").placeholder = ht("Ask Arev about Armenia…", "Спросите Арева об Армении…");
   document.querySelector('[data-i18n="Your local friend"]').textContent = ht(
     "Your local friend",
     "Ваш местный друг",
@@ -3797,7 +3797,7 @@ function localizeHaiq() {
     "ИИ-гид · цены и часы работы лучше уточнять",
   );
 }
-/* ---------- My plan (redesign): day schema on top, one day at a time, Ara's tip, decisions ---------- */
+/* ---------- My plan (redesign): day schema on top, one day at a time, Arev's tip, decisions ---------- */
 const ruDayTitle = (title) => {
   const t = cleanTitle(title);
   return haiq.lang === "ru" ? ruWords[t] || t : t;
@@ -4174,7 +4174,7 @@ function renderHaiqPlan() {
   const root = $("#tripRoot");
   if (!root) return;
   if (!state.plan.length) {
-    root.innerHTML = `<div class="plan-empty"><h1 class="display-sm">${ht("No trip yet", "Поездки пока нет")}</h1><p>${ht("Pick dates and places — Ara will lay them out by day.", "Выберите даты и места — Ара разложит их по дням.")}</p><button class="lux-cta" data-wiz-start>${ht("Build my trip", "Собрать поездку")}</button></div>`;
+    root.innerHTML = `<div class="plan-empty"><h1 class="display-sm">${ht("No trip yet", "Поездки пока нет")}</h1><p>${ht("Pick dates and places — Arev will lay them out by day.", "Выберите даты и места — Арев разложит их по дням.")}</p><button class="lux-cta" data-wiz-start>${ht("Build my trip", "Собрать поездку")}</button></div>`;
     return;
   }
   const n = state.plan.length;
@@ -4204,7 +4204,7 @@ function renderHaiqPlan() {
       ${saved.length ? `<h2 class="pp-h2">${ht("Saved for later", "Сохранено на потом")}</h2><div class="saved-row">${saved.map((e) => `<div class="saved-item"><button class="detail-button" data-id="${e.id}">${img(e)}<span>${escapeHtml(placeLabel(e))}</span></button><button class="saved-remove" data-unsave="${e.id}" aria-label="Remove">${ICON.close}</button></div>`).join("")}</div>` : ""}
       <button class="bw-link pp-new" data-wiz-start>${ht("Start a new trip", "Начать новую поездку")}</button>
     </div>
-    <button class="lp-fab" data-plan-ara aria-label="${ht("Ask Ara", "Спросить Ару")}">✨ ${ht("Ara", "Ара")}</button>`;
+    <button class="lp-fab" data-plan-ara aria-label="${ht("Ask Arev", "Спросить Арева")}">✨ ${ht("Arev", "Арев")}</button>`;
   $(".lp-pills .on")?.scrollIntoView({ inline: "center", block: "nearest" });
   if (all) drawTripMap();
   else drawPlanMap(dayPlan(state.plan[i]), dayColor(i));
@@ -4469,7 +4469,7 @@ function planPickSheet(id) {
 }
 renderMyTrip = renderHaiqPlan;
 
-/* ---------- Build a trip: 4 short steps (dates → where → places → Ara builds) ---------- */
+/* ---------- Build a trip: 4 short steps (dates → where → places → Arev builds) ---------- */
 // Answers from the first-launch questions seed the planner once.
 function seedPlannerFromPrefs() {
   if (state.userBuilt || haiq.seeded) return;
@@ -4619,15 +4619,15 @@ function renderWizard() {
     const cs = count(PICK_PLACE_IDS);
     const cf = count(PICK_FOOD_IDS);
     const list = byScore(tab === "sight" ? PICK_PLACE_IDS : PICK_FOOD_IDS);
-    body = `<h1>${ht("Choose places", "Выберите места")}</h1><p class="bw-sub">${ht("Tap a photo to pick it. Ara puts them into days.", "Нажмите на фото, чтобы выбрать. Ара разложит по дням.")}</p><div class="lp-tabs"><button class="${tab === "sight" ? "on" : ""}" data-wiz-tab="sight">${ht("Sights", "Места")}${cs ? ` (${cs})` : ""}</button><button class="${tab === "food" ? "on" : ""}" data-wiz-tab="food">${ht("Food", "Еда")}${cf ? ` (${cf})` : ""}</button></div><button class="lp-popular" data-wiz-popular>${ht("Select all popular", "Выбрать всё популярное")}</button><div class="lp-grid">${list.map((e) => placeTile(e, p.anchors.includes(e.id), `data-plan-anchor="${e.id}"`, "")).join("")}</div>`;
+    body = `<h1>${ht("Choose places", "Выберите места")}</h1><p class="bw-sub">${ht("Tap a photo to pick it. Arev puts them into days.", "Нажмите на фото, чтобы выбрать. Арев разложит по дням.")}</p><div class="lp-tabs"><button class="${tab === "sight" ? "on" : ""}" data-wiz-tab="sight">${ht("Sights", "Места")}${cs ? ` (${cs})` : ""}</button><button class="${tab === "food" ? "on" : ""}" data-wiz-tab="food">${ht("Food", "Еда")}${cf ? ` (${cf})` : ""}</button></div><button class="lp-popular" data-wiz-popular>${ht("Select all popular", "Выбрать всё популярное")}</button><div class="lp-grid">${list.map((e) => placeTile(e, p.anchors.includes(e.id), `data-plan-anchor="${e.id}"`, "")).join("")}</div>`;
     const n = p.anchors.length;
     cta = `<button class="bw-cta" ${n ? "data-wiz-next" : "disabled"}>${n ? ht(`${n} selected · Next →`, `Выбрано ${n} · Дальше →`) : ht("Select at least one place", "Выберите хотя бы одно место")}</button>`;
   }
   if (step === 3) {
     const n = p.anchors.length;
     const fill = p.fill !== false;
-    body = `<h1>${ht("Build a day-by-day plan?", "Собрать план по дням?")}</h1><p class="bw-sub">${ht("Ara groups your places by area and day. You can change everything later.", "Ара разложит места по районам и дням. Всё можно поменять потом.")}</p><div class="wl-wiz-map"><div id="wizMap"></div><span class="lp-wiz-count">${ht(`${n} places`, `${n} ${n === 1 ? "место" : n < 5 ? "места" : "мест"}`)}</span></div><button class="lux-switch lp-fill${fill ? " on" : ""}" data-wiz-fill aria-pressed="${fill}"><span>${ht("Add more places to fill my days", "Добавить ещё места, чтобы заполнить дни")}</span><i></i></button>`;
-    cta = `<button class="bw-cta" data-plan-build>✨ ${ht("Ara, build my plan", "Ара, собери план")}</button><button class="bw-link" data-plan-build data-wiz-self>${ht("I'll do it myself", "Сделаю сам")}</button>`;
+    body = `<h1>${ht("Build a day-by-day plan?", "Собрать план по дням?")}</h1><p class="bw-sub">${ht("Arev groups your places by area and day. You can change everything later.", "Арев разложит места по районам и дням. Всё можно поменять потом.")}</p><div class="wl-wiz-map"><div id="wizMap"></div><span class="lp-wiz-count">${ht(`${n} places`, `${n} ${n === 1 ? "место" : n < 5 ? "места" : "мест"}`)}</span></div><button class="lux-switch lp-fill${fill ? " on" : ""}" data-wiz-fill aria-pressed="${fill}"><span>${ht("Add more places to fill my days", "Добавить ещё места, чтобы заполнить дни")}</span><i></i></button>`;
+    cta = `<button class="bw-cta" data-plan-build>✨ ${ht("Arev, build my plan", "Арев, собери план")}</button><button class="bw-link" data-plan-build data-wiz-self>${ht("I'll do it myself", "Сделаю сам")}</button>`;
   }
   root.innerHTML = `<div class="bw">${wizStepHead(step, 4)}${body}<div class="bw-cta-wrap">${cta}</div></div>`;
   if (step === 3) drawWizMap();
@@ -4665,7 +4665,7 @@ function drawWizMap() {
       el.innerHTML = `<p class="plan-map-off">${ht("Map is unavailable offline", "Карта недоступна без интернета")}</p>`;
     });
 }
-// "Ara is building your plan" — shown while the plan is assembled (like Wanderlog).
+// "Arev is building your plan" — shown while the plan is assembled (like Wanderlog).
 function renderBuilding() {
   const root = $("#plannerRoot");
   const p = state.planner;
@@ -4676,7 +4676,7 @@ function renderBuilding() {
     p.fill === false ? null : ht("Filling the gaps", "Заполняю пустые места"),
     ht("Optimising the route", "Строю удобный маршрут"),
   ].filter(Boolean);
-  root.innerHTML = `<div class="bw wl-build"><img src="${araSrc()}" alt="" width="72" height="72"><h1>${ht("Ara is building your plan", "Ара собирает ваш план")}</h1><ul>${steps.map((t, k) => `<li style="animation-delay:${k * 0.45}s"><i style="animation-delay:${k * 0.45 + 0.35}s">✓</i>${t}</li>`).join("")}</ul></div>`;
+  root.innerHTML = `<div class="bw wl-build"><img src="${araSrc()}" alt="" width="72" height="72"><h1>${ht("Arev is building your plan", "Арев собирает ваш план")}</h1><ul>${steps.map((t, k) => `<li style="animation-delay:${k * 0.45}s"><i style="animation-delay:${k * 0.45 + 0.35}s">✓</i>${t}</li>`).join("")}</ul></div>`;
 }
 // Every place the person picked must end up in the plan, on the day where it fits best.
 function placeMissingAnchors() {
@@ -4889,7 +4889,7 @@ function catalogCard(e) {
         : `<span class="ct-add">＋ ${ht("Add", "В план")}</span>`;
   return `<div class="ct-card"><button class="ct-photo" data-quick-add="${e.id}" aria-label="${ht("Add to plan", "В план")}">${img(e, "", "hero")}${btn}</button><button class="ct-copy detail-button" data-id="${e.id}"><b>${escapeHtml(placeLabel(e))}</b><small>${drive}${e.estimatedPrice === "Free" ? ` · ${ht("free", "бесплатно")}` : ""}</small></button></div>`;
 }
-// One tap: Ara puts the place into the day where it adds the least travel (or the day the person opened).
+// One tap: Arev puts the place into the day where it adds the least travel (or the day the person opened).
 function quickAdd(id) {
   const ent = getEntityById(id);
   if (!ent) return null;
@@ -5429,8 +5429,8 @@ function welcomeHtml() {
       "✨",
       ht("A trip plan in 4 steps", "План поездки за 4 шага"),
       ht(
-        "Pick dates and places — Ara puts them into days on a map.",
-        "Выберите даты и места — Ара разложит их по дням на карте.",
+        "Pick dates and places — Arev puts them into days on a map.",
+        "Выберите даты и места — Арев разложит их по дням на карте.",
       ),
     ],
     [
@@ -5451,7 +5451,7 @@ function welcomeHtml() {
     ],
     [
       `<img src="${araSrc()}" alt="">`,
-      ht("Ara answers in RU & EN", "Ара отвечает на RU и EN"),
+      ht("Arev answers in RU & EN", "Арев отвечает на RU и EN"),
       ht("Ask anything about Armenia, any time.", "Спросите что угодно об Армении, в любое время."),
     ],
   ];
@@ -5463,7 +5463,7 @@ const ONB = [
     key: "who",
     multi: false,
     q: ["Who are you with in Armenia?", "С кем вы в Армении?"],
-    sub: ["So Ara suggests the right places", "Чтобы Ара советовал подходящие места"],
+    sub: ["So Arev suggests the right places", "Чтобы Арев советовал подходящие места"],
     opts: [
       ["solo", "🧳", "Solo", "Один / одна"],
       ["couple", "❤️", "As a couple", "Вдвоём"],
@@ -5489,7 +5489,7 @@ const ONB = [
     key: "days",
     multi: false,
     q: ["How long are you here?", "Сколько дней вы здесь?"],
-    sub: ["Ara will spread places across days", "Ара разложит места по дням"],
+    sub: ["Arev will spread places across days", "Арев разложит места по дням"],
     opts: [
       ["1-2", "☀️", "1–2 days", "1–2 дня"],
       ["3-5", "🗓️", "3–5 days", "3–5 дней"],
@@ -5551,7 +5551,7 @@ document
   .querySelector(".app-shell")
   .insertAdjacentHTML(
     "afterbegin",
-    `<header class="haiq-header"><a class="haiq-logo" href="/" aria-label="Gnanq home"><span class="haiq-logo-mark">Գ</span><span><strong>Gnanq<span class="logo-dot">.</span></strong><small>ARMENIA TRAVEL GUIDE</small></span></a><div class="haiq-header-right"><span class="location-label">${ICON.pin} Yerevan, Armenia</span><button class="header-ara" data-open-concierge aria-label="Ask Ara"><img src="${araSrc()}" alt="" width="60" height="60">Ara</button><div class="lang-switch" aria-label="Language"><button data-lang="en" class="active" aria-pressed="true">EN</button><button data-lang="ru" aria-pressed="false">RU</button></div></div></header>`,
+    `<header class="haiq-header"><a class="haiq-logo" href="/" aria-label="Gnanq home"><span class="haiq-logo-mark">Գ</span><span><strong>Gnanq<span class="logo-dot">.</span></strong><small>ARMENIA TRAVEL GUIDE</small></span></a><div class="haiq-header-right"><span class="location-label">${ICON.pin} Yerevan, Armenia</span><button class="header-ara" data-open-concierge aria-label="Ask Arev"><img src="${araSrc()}" alt="" width="60" height="60">Arev</button><div class="lang-switch" aria-label="Language"><button data-lang="en" class="active" aria-pressed="true">EN</button><button data-lang="ru" aria-pressed="false">RU</button></div></div></header>`,
   );
 {
   const saved = readStored("haiq-lang", null);
