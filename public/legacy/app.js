@@ -4993,44 +4993,82 @@ function syncLuxMode() {
 renderToday = renderHaiqToday;
 // Book: real partner sites. The traveller pays there; HAIQ takes no payment.
 function renderHaiqBook() {
-  const row = (icon, name, meta, links) =>
-    `<article class="tour-row"><span class="tour-ph" aria-hidden="true">${icon}</span><div><h3>${name}</h3><p>${meta}</p><div class="tour-links">${links.map(([label, url]) => `<a class="text-link" href="${url}" target="_blank" rel="noreferrer">${label} ↗</a>`).join("")}</div></div></article>`;
+  const ph = (id) => {
+    const e = getEntityById(id);
+    return e ? img(e, "", "hero") : "";
+  };
+  const btn = (label, url, main) =>
+    `<a class="bk-btn${main ? " main" : ""}" href="${url}" target="_blank" rel="noreferrer">${label} ↗</a>`;
+  const card = (photo, title, meta, buttons) =>
+    `<article class="bk-card"><div class="bk-ph">${photo}</div><div class="bk-body"><h3>${title}</h3><p>${meta}</p><div class="bk-btns">${buttons}</div></div></article>`;
+  const ru = haiq.lang === "ru";
+  const tourBtns = (
+    ru
+      ? [btn("Трипстер", TRIPSTER, true), btn("GetYourGuide", GYG)]
+      : [btn("GetYourGuide", GYG, true), btn("Tripster (Russian)", TRIPSTER)]
+  ).join("");
+  // Booking link with the trip dates, when the plan has them
+  const start = tripStart();
+  const n = state.plan.length;
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const stayUrl =
+    start && n
+      ? `https://www.booking.com/searchresults.html?ss=Yerevan&checkin=${iso(start)}&checkout=${iso(new Date(start.getTime() + n * 864e5))}`
+      : "https://www.booking.com/searchresults.html?ss=Yerevan";
+  // "For your trip": a stay for the plan dates + a tour for the first day out of Yerevan
+  const TOUR_FOR = {
+    "garni-geghard": 0,
+    "sevan-dilijan": 1,
+    "ararat-vayots-dzor": 2,
+    "tatev-syunik": 3,
+  };
+  const k = state.userBuilt ? state.plan.findIndex((d) => TOUR_FOR[d.clusterId] != null) : -1;
+  const tour = k >= 0 ? TOUR_ROUTES[TOUR_FOR[state.plan[k].clusterId]] : null;
+  const mine =
+    state.userBuilt && n
+      ? `<h2 class="bk-h2">${ht("For your trip", "Для вашей поездки")}</h2><div class="bk-mine">${
+          `<a class="bk-mini" href="${stayUrl}" target="_blank" rel="noreferrer"><span class="bk-ic" style="background:#5b3b8c"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V7M3 13h18v5M21 13v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10" r="2"/></svg></span><b>${ht("Stay", "Жильё")}</b><small>${start ? `${planDateLabel(0, true)} – ${planDateLabel(n - 1, true)}` : ht("Yerevan", "Ереван")}</small></a>` +
+          (tour
+            ? `<a class="bk-mini" href="${ru ? TRIPSTER : GYG}" target="_blank" rel="noreferrer"><span class="bk-ic" style="background:#2e7d5b"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg></span><b>${ht(`Tour for day ${k + 1}`, `Тур на день ${k + 1}`)}</b><small>${escapeHtml(tour[1][ru ? 1 : 0])}</small></a>`
+            : "") +
+          `<a class="bk-mini" href="https://www.airalo.com/armenia-esim" target="_blank" rel="noreferrer"><span class="bk-ic" style="background:#2c6e8f"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-2M10 18v-5M15 18V9M20 18V5"/></svg></span><b>eSIM</b><small>${ht("internet on arrival", "интернет с прилёта")}</small></a>`
+        }</div>`
+      : "";
   $("#dealsRoot").innerHTML =
-    `<header class="screen-head"><p class="eyebrow">HAIQ · ${ht("BOOK", "БРОНЬ")}</p><h1 class="display-sm">${ht("Book your trip", "Забронировать")}</h1></header><article class="money-tip tours-tip"><h3>${ht("How it works", "Как это работает")}</h3><p>${ht("Pick what you need and book on a trusted partner site. Prices, payment and cancellation are on the partner side.", "Выберите, что нужно, и забронируйте на сайте проверенного партнёра. Цены, оплата и отмена — у партнёра.")}</p></article><div class="tour-list">` +
-    row(
-      "🧭",
+    `<header class="screen-head"><p class="eyebrow">HAIQ · ${ht("BOOK", "БРОНЬ")}</p><h1 class="display-sm">${ht("Book your trip", "Забронировать")}</h1></header>${mine}<h2 class="bk-h2">${ht("Everything for the trip", "Всё для поездки")}</h2><div class="bk-list">` +
+    card(
+      ph("garni-temple"),
       ht("Tours & day trips", "Туры и экскурсии"),
       ht("Group and private, from Yerevan", "Групповые и частные, из Еревана"),
-      [
-        [ht("Tripster (Russian)", "Трипстер"), TRIPSTER],
-        ["GetYourGuide", GYG],
-      ],
+      tourBtns,
     ) +
-    row(
-      "🏨",
+    card(
+      ph("cascade-complex"),
       ht("Places to stay", "Жильё"),
       ht("Hotels and apartments in Yerevan", "Отели и апартаменты в Ереване"),
-      [["Booking.com", "https://www.booking.com/searchresults.html?ss=Yerevan"]],
+      btn(ht("Find a stay on Booking.com", "Найти на Booking.com"), stayUrl, true),
     ) +
-    row(
-      "📶",
+    card(
+      `<div class="bk-art bk-esim"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="6" width="28" height="52" rx="6"/><path d="M27 48h10"/><path d="M24 30c5-5 11-5 16 0M27.5 34c3-3 6-3 9 0"/><circle cx="32" cy="38" r="1.5" fill="#fff"/></svg></div>`,
       ht("eSIM for Armenia", "eSIM для Армении"),
-      ht("Mobile internet from arrival", "Мобильный интернет сразу после прилёта"),
-      [["Airalo", "https://www.airalo.com/armenia-esim"]],
+      ht("Mobile internet from the moment you land", "Мобильный интернет сразу после прилёта"),
+      btn(
+        ht("Get an eSIM on Airalo", "Купить eSIM на Airalo"),
+        "https://www.airalo.com/armenia-esim",
+        true,
+      ),
     ) +
-    row(
-      "🚗",
+    card(
+      ph("sevanavank-lake-sevan"),
       ht("Car hire", "Прокат авто"),
       ht("Compare local rental companies", "Сравнить местные прокаты"),
-      [["Localrent", "https://localrent.com/en/armenia/yerevan/"]],
+      btn(
+        ht("Compare on Localrent", "Сравнить на Localrent"),
+        "https://localrent.com/en/armenia/yerevan/",
+        true,
+      ),
     ) +
-    row(
-      "🚕",
-      ht("Taxi", "Такси"),
-      ht("Rides in Yerevan and to the airport", "Поездки по Еревану и в аэропорт"),
-      [["Yandex Go", "https://go.yandex/"]],
-    ) +
-    `</div><p class="mock-note">${ht("HAIQ takes no payment. Booking, prices and cancellation are on the partner site.", "HAIQ не принимает оплату. Бронь, цены и отмена — на сайте партнёра.")}</p>`;
+    `</div><p class="mock-note">${ht("HAIQ takes no payment. Prices, payment and cancellation are on the partner site.", "HAIQ не принимает оплату. Цены, оплата и отмена — на сайте партнёра.")}</p>`;
   localizeHaiq();
 }
 renderDeals = renderHaiqBook;
