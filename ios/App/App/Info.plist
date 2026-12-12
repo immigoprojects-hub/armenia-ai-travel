@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>HAIQ</string>
+        <string>Gnanq</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -23,9 +23,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>HAIQ uses your location to show where you are on today's route.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>HAIQ uses your location only while you use the app, to show where you are on today's route.</string>
+	<string>Gnanq uses your location to show places near you and where you are on today's route. It is not stored.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

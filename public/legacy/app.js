@@ -34,8 +34,8 @@ const tripClusters = [
     region: "Yerevan",
     driveLevel: "none",
     interests: ["food", "wine", "nightlife"],
-    baseStops: ["cascade-complex", "republic-square"],
-    restaurants: ["crumbs-bread-factory", "gouroo-club-garden", "dolmama", "in-vino"],
+    baseStops: ["crumbs-bread-factory", "mirzoyan-library", "in-vino"],
+    restaurants: ["gouroo-club-garden", "dolmama", "sherep-restaurant", "tavern-yerevan"],
     transport: { car: [], noCar: [] },
     note: "A lighter city day for cafes, Armenian food, and evening wine.",
   },
@@ -603,6 +603,24 @@ const recoveredPlan = Array.isArray(storedTrip?.plan)
       .map((d) => ({ ...d, stops: [...new Set(d.stops.filter((id) => validIds.has(id)))] }))
   : [];
 const recoveredSaved = readStored("armeniaMvpSaved", []);
+// A place lives in one day only. Keep it in the day whose route it belongs to, else the first one.
+function dedupePlanDays(plan) {
+  const where = new Map();
+  plan.forEach((d, k) => {
+    d.stops.forEach((id) => {
+      const e = armeniaEntities.find((x) => x.id === id);
+      if (!e || !["attractions", "restaurants-cafes"].includes(e.category)) return;
+      const own = clusterById(d.clusterId)?.baseStops?.includes(id);
+      const cur = where.get(id);
+      if (cur == null || (own && !cur.own)) where.set(id, { k, own });
+    });
+  });
+  plan.forEach((d, k) => {
+    d.stops = d.stops.filter((id) => !where.has(id) || where.get(id).k === k);
+  });
+  return plan;
+}
+dedupePlanDays(recoveredPlan);
 
 const state = {
   saved: Array.isArray(recoveredSaved)
@@ -679,6 +697,7 @@ if (!state.bookings || typeof state.bookings !== "object" || Array.isArray(state
 
 /* ---------- persistence ---------- */
 function persistTrip() {
+  dedupePlanDays(state.plan);
   state.generatedEntityIds = [...new Set(state.plan.flatMap((day) => day.stops))];
   writeStored(STORE_KEY, {
     plan: state.plan,
@@ -1300,6 +1319,17 @@ function buildPlan(shouldSave = true) {
       day.stops = day.stops.filter((id) => keep.has(id) || !isGeo(getEntityById(id)));
     });
   }
+  // A place appears only once in the trip: later repeats are dropped.
+  const seen = new Set();
+  state.plan.forEach((day) => {
+    day.stops = day.stops.filter((id) => {
+      if (!isGeo(getEntityById(id))) return true;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  });
+  if (typeof placeMissingAnchors === "function") placeMissingAnchors();
   if (shouldSave) saveGeneratedTrip();
   else persistTrip();
 }
@@ -2511,6 +2541,8 @@ function addToDay(id, dayIndex, pos) {
   const day = state.plan[dayIndex];
   if (!day) return;
   if (day.stops.includes(id)) return;
+  // Adding to a day moves the place there: it leaves any other day.
+  state.plan.forEach((d) => (d.stops = d.stops.filter((x) => x !== id)));
   day.stops = previewIds(day, { kind: "add", id, pos });
   day.estimatedCost = estimateDailyCost(day, currentInputs());
   refreshGeneratedPlan(`Added to Day ${dayIndex + 1}`);
@@ -2723,7 +2755,7 @@ document.addEventListener("click", (event) => {
             0,
             state.plan.findIndex((d) => d.driveLevel !== "none"),
           );
-    if (state.plan[target] && !state.plan[target].stops.includes(id))
+    if (state.plan[target] && !state.plan.some((d) => d.stops.includes(id)))
       state.plan[target].stops.push(id);
     return refreshGeneratedPlan(`Added to Day ${target + 1}`);
   }
@@ -2810,14 +2842,24 @@ document.addEventListener("click", (event) => {
       state.preview = null;
       state.mapDay = null;
       buildPlan(true);
+      if (state.planner.anchors.length) {
+        state.plan = buildPickedPlan();
+        if (state.planner.fill !== false) fillThinDays();
+        // "First day in Yerevan" only on day 1; later Yerevan days are a city walk
+        state.plan.forEach((d, i) => {
+          if (i > 0 && d.clusterId === "yerevan-arrival") d.title = "Yerevan walk";
+        });
+        persistTrip();
+      }
       state.plannerView = "result";
       state.expandedDays = new Set([0]);
       haiq.planDay = 0;
+      haiq.planTab = "day";
       haiq.wiz = 0;
       renderAll();
       openScreen("tripScreen");
       showToast(ht("Your Armenia trip is ready", "Ваша поездка готова"));
-    }, 900);
+    }, 2600);
     return;
   }
 
@@ -2882,7 +2924,7 @@ async function loadGooglePlacesEnrichment() {
   }
 }
 
-/* HAIQ — mock-only presentation layer. Original routing algorithms retained. */
+/* Gnanq — mock-only presentation layer. Original routing algorithms retained. */
 const haiq = { lang: "en", wallet: [], filter: "all", geo: null, nearOpen: false };
 const ht = (en, ru) => (haiq.lang === "ru" ? ru : en);
 const araSrc = () =>
@@ -2967,7 +3009,7 @@ const coupons = [
   },
 ];
 // Live weather for Yerevan from Open-Meteo (free, no key). Until it loads, or if it
-// fails, Ara greets without numbers instead of showing made-up weather.
+// fails, Arev greets without numbers instead of showing made-up weather.
 const WEATHER_CODES = [
   [[0], "☀", "Sunny", "Солнечно"],
   [[1, 2], "🌤", "Partly cloudy", "Переменная облачность"],
@@ -3040,9 +3082,7 @@ const toolIcon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${TOOL_ICON
 function renderHaiqToday() {
   const d = currentDayIndex(),
     day = state.plan[d],
-    p = day ? dayPlan(day) : { stops: [] },
-    c = dealOfDay(),
-    L = haiq.lang === "ru" ? 1 : 0;
+    p = day ? dayPlan(day) : { stops: [] };
   const tools = `<div class="t2-tools">
 
 <button data-explore-go="money"><span>${toolIcon("money")}</span>${ht("Exchange", "Обмен")}<small>${ht("ATMs", "Банкоматы")}</small></button>
@@ -3050,9 +3090,6 @@ function renderHaiqToday() {
 <a href="https://go.yandex/" target="_blank" rel="noreferrer"><span>${toolIcon("taxi")}</span>${ht("Taxi", "Такси")}<small>Yandex Go</small></a>
 <button data-explore-go="carrental"><span>${toolIcon("car")}</span>${ht("Car hire", "Авто")}<small>${ht("Rent a car", "Прокат")}</small></button>
 <button data-first-day><span>${toolIcon("help")}</span>${ht("Help", "Помощь")}<small>${ht("First day", "Первый день")}</small></button></div>`;
-  const deal = c
-    ? `<section class="t2-section"><button class="t2-deal2" data-coupon="${c.id}"><span class="t2-deal2-img"><img src="${dealPhoto(c)}" alt="" width="128" height="128" loading="lazy"><b>−${c.off}%</b></span><span class="t2-deal2-copy"><small>${ht("DEAL OF THE DAY", "СКИДКА ДНЯ")}</small><strong>${escapeHtml(c.partner)}</strong><em>${escapeHtml(ht(c.distance, c.distance.replace("km", "км").replace("m", "м")))} · ${escapeHtml(c.title[L])}</em></span><span class="t2-deal2-price"><s>${fmtAmd(c.bill)}</s><b>${fmtAmd(c.bill - couponSave(c))}</b></span></button><p class="t2-deal-note">${ht("Sample partner offer · not redeemable yet · typical bill per person", "Пример предложения партнёра · пока не действует · средний чек на человека")}</p></section>`
-    : "";
   const ru = haiq.lang === "ru";
   const events = `<section class="t2-section"><div class="t2-head"><div><p class="t2-kicker">${ht("WHAT’S ON", "АФИША")}</p><h2>${ht("Today in Yerevan", "Сегодня в Ереване")}</h2></div></div><div class="t2-events">
 <a href="https://www.visityerevan.am/browse/things-to-do-events/${ru ? "ru" : "en"}" target="_blank" rel="noreferrer"><span class="t2-ev-ico">🎭</span><span><strong>${ht("City events", "События города")}</strong><small>${ht("Concerts, exhibitions, festivals · official Visit Yerevan", "Концерты, выставки, фестивали · официальный Visit Yerevan")}</small></span><i>↗</i></a>
@@ -3060,7 +3097,7 @@ function renderHaiqToday() {
 </div></section>`;
   const stops = p.stops.slice(0, 4);
   const plan = stops.length
-    ? `<section class="t2-section"><div class="t2-head t2-pad"><div><p class="t2-kicker">${ht("ARA’S PLAN FOR TODAY", "ПЛАН АРЫ НА СЕГОДНЯ")}</p><h2>${ht("Your day", "Ваш день")}</h2></div><button class="text-link" data-screen-target="mapScreen">${ht("Map", "Карта")}</button></div><div class="t2-cards">${stops
+    ? `<section class="t2-section"><div class="t2-head t2-pad"><div><p class="t2-kicker">${ht("AREV’S PLAN FOR TODAY", "ПЛАН АРЫ НА СЕГОДНЯ")}</p><h2>${ht("Your day", "Ваш день")}</h2></div><button class="text-link" data-screen-target="mapScreen">${ht("Map", "Карта")}</button></div><div class="t2-cards">${stops
         .map(
           (s) =>
             `<button class="t2-card detail-button" data-id="${s.entity.id}"><img src="${entityImage(s.entity)}" ${imageFallbackAttr(s.entity)} alt="" loading="lazy" width="400" height="300"><span class="t2-card-shade"></span><span class="t2-card-copy"><small>${fmtTime(s.arrive)}</small><strong>${escapeHtml(shortName(s.entity))}</strong></span></button>`,
@@ -3069,9 +3106,9 @@ function renderHaiqToday() {
     : "";
   $("#todayRoot").innerHTML = `<div class="t2">
 <header class="t2-top"><p class="t2-loc">${ICON.pin} ${ht("Yerevan", "Ереван")}<span id="t2Weather">${weatherShort()}</span></p><h1>${greetingText()}</h1></header>
-${tools}${deal}${events}${plan}
-<p class="prototype-note">${ht("Partner offers are examples until partners join · places & hours from Google", "Предложения — примеры, пока партнёры не подключены · места и часы из Google")}</p>
-<button class="t2-ask" data-open-concierge><img src="${araSrc()}" alt="" width="64" height="64"><span>${ht("Ask Ara…", "Спросить Ару…")}</span><i aria-hidden="true">↑</i></button>
+${tools}${events}${plan}
+<p class="prototype-note">${ht("Places & hours from Google", "Места и часы — из Google")}</p>
+<button class="t2-ask" data-open-concierge><img src="${araSrc()}" alt="" width="64" height="64"><span>${ht("Ask Arev…", "Спросить Арева…")}</span><i aria-hidden="true">↑</i></button>
 </div>`;
 }
 /* ---------- Explore: live places by category (Google Places) ---------- */
@@ -3135,7 +3172,7 @@ const TOUR_ROUTES = [
     ["~11–15 h · long day", "~11–15 ч · длинный день"],
   ],
   [
-    "",
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Etchmiadzin_cathedral.jpg/600px-Etchmiadzin_cathedral.jpg",
     ["Echmiadzin & Zvartnots", "Эчмиадзин и Звартноц"],
     ["~4 h · UNESCO sites", "~4 ч · объекты ЮНЕСКО"],
   ],
@@ -3146,6 +3183,8 @@ const TOUR_ROUTES = [
   ],
 ];
 function tourPhoto(id) {
+  if (/^https:/.test(id || ""))
+    return `<img src="${id}" alt="" width="200" height="200" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tour-ph',textContent:'🧭'}))">`;
   const e = id && getEntityById(id);
   return e
     ? `<img src="${entityImage(e)}" ${imageFallbackAttr(e)} alt="" width="200" height="200" loading="lazy">`
@@ -3153,9 +3192,9 @@ function tourPhoto(id) {
 }
 function toursTemplate() {
   const L = haiq.lang === "ru" ? 1 : 0;
-  return `<article class="money-tip tours-tip"><h3>${ht("How booking works", "Как бронировать")}</h3><p>${ht("Pick a route, then compare dates and prices on a trusted partner. You pay on their site.", "Выберите маршрут, затем сравните даты и цены у проверенного партнёра. Оплата — на его сайте.")}</p><div class="tour-partners"><a class="tour-btn" href="${TRIPSTER}" target="_blank" rel="noreferrer">Трипстер · ${ht("in Russian", "на русском")} ↗</a><a class="tour-btn" href="${GYG}" target="_blank" rel="noreferrer">GetYourGuide ↗</a></div></article><div class="tour-list">${TOUR_ROUTES.map(
+  return `<article class="money-tip tours-tip"><h3>${ht("How booking works", "Как бронировать")}</h3><p>${ht("Pick a route, then compare dates and prices on a trusted partner. You pay on their site.", "Выберите маршрут, затем сравните даты и цены у проверенного партнёра. Оплата — на его сайте.")}</p><div class="tour-partners"><a class="tour-btn" href="${TRIPSTER}" target="_blank" rel="noreferrer">${ht("Tripster · in Russian", "Трипстер · на русском")} ↗</a><a class="tour-btn" href="${GYG}" target="_blank" rel="noreferrer">GetYourGuide ↗</a></div></article><div class="tour-list">${TOUR_ROUTES.map(
     ([id, name, meta]) =>
-      `<article class="tour-row">${tourPhoto(id)}<div><h3>${name[L]}</h3><p>${meta[L]}</p><div class="tour-links"><a class="text-link" href="${TRIPSTER}" target="_blank" rel="noreferrer">Трипстер ↗</a><a class="text-link" href="${GYG}" target="_blank" rel="noreferrer">GetYourGuide ↗</a></div></div></article>`,
+      `<article class="tour-row">${tourPhoto(id)}<div><h3>${name[L]}</h3><p>${meta[L]}</p><div class="tour-links"><a class="text-link" href="${TRIPSTER}" target="_blank" rel="noreferrer">${ht("Tripster", "Трипстер")} ↗</a><a class="text-link" href="${GYG}" target="_blank" rel="noreferrer">GetYourGuide ↗</a></div></div></article>`,
   ).join(
     "",
   )}</div><p class="mock-note">${ht("Durations are typical for these routes; exact times, prices and reviews are on the partner site. Local agencies are in the next tabs.", "Длительность — типичная для маршрута; точное время, цены и отзывы — на сайте партнёра. Местные турфирмы — в соседних вкладках.")}</p>`;
@@ -3213,13 +3252,13 @@ function nearBodyTemplate(id) {
       ? `<p class="explore-loading">${ht("Finding where you are…", "Ищем, где вы…")}</p>`
       : `<article class="near-ask"><span aria-hidden="true">📍</span><h3>${ht("See what’s around you", "Посмотрите, что рядом")}</h3><p>${ht("Cafés, restaurants, bars and sights within a 15-minute walk, nearest first. Your location stays on your phone and is used only for this search.", "Кафе, рестораны, бары и интересные места в 15 минутах пешком, ближайшие сверху. Геолокация используется только для этого поиска.")}</p><button class="tour-btn near-btn" data-near-locate>${ht("Use my location", "Определить, где я")}</button><button class="text-link" data-near-center>${ht("Show central Yerevan instead", "Показать центр Еревана")}</button></article>`;
   if (g.error)
-    return `<article class="near-ask"><span aria-hidden="true">📍</span><h3>${ht("Location is off", "Геолокация выключена")}</h3><p>${ht("Allow location for HAIQ in your phone settings, or look around central Yerevan.", "Разрешите геолокацию для HAIQ в настройках телефона или посмотрите центр Еревана.")}</p><button class="tour-btn near-btn" data-near-center>${ht("Show central Yerevan", "Показать центр Еревана")}</button><button class="text-link" data-near-locate>${ht("Try again", "Попробовать снова")}</button></article>`;
+    return `<article class="near-ask"><span aria-hidden="true">📍</span><h3>${ht("Location is off", "Геолокация выключена")}</h3><p>${ht("Allow location for Gnanq in your phone settings, or look around central Yerevan.", "Разрешите геолокацию для Gnanq в настройках телефона или посмотрите центр Еревана.")}</p><button class="tour-btn near-btn" data-near-center>${ht("Show central Yerevan", "Показать центр Еревана")}</button><button class="text-link" data-near-locate>${ht("Try again", "Попробовать снова")}</button></article>`;
   const kind = id === "near" ? "all" : id.slice(5);
   const key = `${kind}:${haiq.lang}:${g.lat.toFixed(3)}:${g.lng.toFixed(3)}`;
   const data = nearCache[key];
   if (!data) {
     loadNear(kind, key, g).then(() => (haiq.explore || "near") === id && renderExploreScreen());
-    return `<p class="explore-loading">${ht("Ara is looking around…", "Ара осматривается…")}</p>`;
+    return `<p class="explore-loading">${ht("Arev is looking around…", "Арев осматривается…")}</p>`;
   }
   if (data.status === "outside")
     return `<p class="explore-empty">${ht("You seem to be outside Armenia. Showing places works once you’re here — or look around central Yerevan.", "Похоже, вы не в Армении. Места рядом заработают, когда будете здесь, — или посмотрите центр Еревана.")}</p><button class="text-link" data-near-center>${ht("Show central Yerevan", "Показать центр Еревана")}</button>`;
@@ -3296,7 +3335,7 @@ function exploreBody(id, key, meta) {
   return (
     intro +
     (exploreCache[key] ||
-      `<p class="explore-loading">${ht("Ara is looking around…", "Ара осматривается…")}</p>`)
+      `<p class="explore-loading">${ht("Arev is looking around…", "Арев осматривается…")}</p>`)
   );
 }
 function renderExploreScreen() {
@@ -3309,8 +3348,8 @@ function renderExploreSection(sel, id, withGroups) {
   const meta = EXPLORE.find((c) => c[0] === id);
   const key = `${id}:${haiq.lang}`;
   const head = withGroups
-    ? `<p class="eyebrow">HAIQ · ${ht("NEAR ME", "РЯДОМ")}</p><h1 class="display-sm">${ht("What’s around", "Что рядом")}</h1>`
-    : `<p class="eyebrow">HAIQ · ${ht("TOURS", "ТУРЫ")}</p><h1 class="display-sm">${ht("Tours & day trips", "Туры и экскурсии")}</h1>`;
+    ? `<p class="eyebrow">Gnanq · ${ht("NEAR ME", "РЯДОМ")}</p><h1 class="display-sm">${ht("What’s around", "Что рядом")}</h1>`
+    : `<p class="eyebrow">Gnanq · ${ht("TOURS", "ТУРЫ")}</p><h1 class="display-sm">${ht("Tours & day trips", "Туры и экскурсии")}</h1>`;
   const groups = withGroups
     ? `<div class="explore-groups">${EXPLORE_GROUPS.map(([g, en, ru]) => `<button class="explore-group ${g === meta[4] ? "active" : ""}" data-explore-group="${g}">${ht(en, ru)}</button>`).join("")}</div>`
     : "";
@@ -3423,12 +3462,12 @@ function showCoupon(id) {
   renderMyTrip();
   renderDeals();
   $("#haiqDetail").innerHTML =
-    `<div class="coupon-modal"><p class="eyebrow">HAIQ · ${ht("SAMPLE COUPON", "ПРИМЕР КУПОНА")}</p><h2>${c.partner}</h2><strong class="coupon-big">${c.off}% ${ht("off", "скидка")}</strong><p class="coupon-modal-save">${ht("Save about", "Экономия около")} ${fmtAmd(couponSave(c))}</p>${couponTermsTemplate(c)}<img class="qr-image" src="/assets/coupons/${id}.png" alt="Sample ${c.partner} coupon QR" width="256" height="256"><p>${ht("Saved to your wallet", "Сохранено в вашем кошельке")} ✓</p><small>${ht("Valid until", "До")} ${c.until} · ${c.distance}</small><p class="mock-note">${ht("Demo QR · cannot be redeemed. Partners and discounts are illustrative.", "Демо QR · не действует. Партнёры и скидки приведены для примера.")}</p><button class="btn-primary" data-wallet-open>${ht("Open my wallet", "Открыть кошелёк")} ↗</button></div>`;
+    `<div class="coupon-modal"><p class="eyebrow">Gnanq · ${ht("SAMPLE COUPON", "ПРИМЕР КУПОНА")}</p><h2>${c.partner}</h2><strong class="coupon-big">${c.off}% ${ht("off", "скидка")}</strong><p class="coupon-modal-save">${ht("Save about", "Экономия около")} ${fmtAmd(couponSave(c))}</p>${couponTermsTemplate(c)}<img class="qr-image" src="/assets/coupons/${id}.png" alt="Sample ${c.partner} coupon QR" width="256" height="256"><p>${ht("Saved to your wallet", "Сохранено в вашем кошельке")} ✓</p><small>${ht("Valid until", "До")} ${c.until} · ${c.distance}</small><p class="mock-note">${ht("Demo QR · cannot be redeemed. Partners and discounts are illustrative.", "Демо QR · не действует. Партнёры и скидки приведены для примера.")}</p><button class="btn-primary" data-wallet-open>${ht("Open my wallet", "Открыть кошелёк")} ↗</button></div>`;
   $("#haiqDialog").showModal();
 }
 function showFirstDay() {
   $("#haiqDetail").innerHTML =
-    `<div class="guide-content"><p class="eyebrow">${ht("BAREV, ARMENIA", "БАРЕВ, АРМЕНИЯ")}</p><h2 class="display-sm">${ht("First day in Armenia", "Первый день в Армении")}</h2><p class="mock-note">${ht("Illustrative information · verify live details before travel", "Пример данных · проверяйте актуальные сведения перед поездкой")}</p><div class="guide-list"><article><span>◉</span><div><h3>eSIM</h3><p>${ht("Compare Armenia data plans and check your phone’s eSIM compatibility.", "Сравните тарифы для Армении и проверьте поддержку eSIM на телефоне.")}</p><a class="text-link" href="https://www.airalo.com/armenia-esim" target="_blank" rel="noreferrer">Airalo ↗</a></div></article><article><span>֏</span><div><h3>${ht("Today’s AMD rate", "Курс AMD сегодня")}</h3><p>1 USD ≈ 387 AMD · 1 EUR ≈ 425 AMD</p><small>${ht("Sample rates, not today’s market rates.", "Пример курса, не текущий рыночный курс.")}</small></div></article><article><span>${ICON.car}</span><div><h3>${ht("Upper Lars border", "Граница Верхний Ларс")}</h3><p>${ht("Live status unavailable in this prototype. Weather and queues can change quickly; check official updates before departure.", "В этом примере нет текущего статуса. Погода и очереди быстро меняются — проверяйте официальные сведения перед выездом.")}</p><a class="text-link" href="https://www.rs.ge/" target="_blank" rel="noreferrer">${ht("Georgia Revenue Service", "Служба доходов Грузии")} ↗</a></div></article><article><span>${ICON.nav}</span><div><h3>Yandex Go</h3><p>${ht("A ride from the airport or around Yerevan. Confirm your fare in the app.", "Поездка из аэропорта или по Еревану. Проверяйте стоимость в приложении.")}</p><a class="text-link" href="https://go.yandex/" target="_blank" rel="noreferrer">${ht("Open Yandex Go", "Открыть Yandex Go")} ↗</a></div></article><article><span>բ</span><div><h3>${ht("A few useful words", "Полезные слова")}</h3><dl class="phrases"><div><dt>Barev · Բարև</dt><dd>${ht("Hello", "Здравствуйте")}</dd></div><div><dt>Shnorhakalutyun · Շնորհակալություն</dt><dd>${ht("Thank you", "Спасибо")}</dd></div><div><dt>Inch arje? · Ի՞նչ արժե</dt><dd>${ht("How much?", "Сколько стоит?")}</dd></div><div><dt>Ayo / Voch · Այո / Ոչ</dt><dd>${ht("Yes / No", "Да / Нет")}</dd></div></dl></div></article></div></div>`;
+    `<div class="guide-content"><p class="eyebrow">${ht("BAREV, ARMENIA", "БАРЕВ, АРМЕНИЯ")}</p><h2 class="display-sm">${ht("First day in Armenia", "Первый день в Армении")}</h2><p class="mock-note">${ht("Check live details before you travel", "Проверяйте актуальные сведения перед поездкой")}</p><div class="guide-list"><article><span>◉</span><div><h3>eSIM</h3><p>${ht("Compare Armenia data plans and check your phone’s eSIM compatibility.", "Сравните тарифы для Армении и проверьте поддержку eSIM на телефоне.")}</p><a class="text-link" href="https://www.airalo.com/armenia-esim" target="_blank" rel="noreferrer">Airalo ↗</a></div></article><article><span>֏</span><div><h3>${ht("Exchange rate today", "Курс драма сегодня")}</h3><p>${ht("Compare banks and exchange offices in Yerevan.", "Сравните банки и обменники Еревана.")}</p><a class="text-link" href="https://rate.am/" target="_blank" rel="noreferrer">rate.am ↗</a></div></article><article><span>${ICON.car}</span><div><h3>${ht("Upper Lars border", "Граница Верхний Ларс")}</h3><p>${ht("Gnanq doesn’t show live border status. Weather and queues change quickly; check official updates before departure.", "Gnanq не показывает текущий статус границы. Погода и очереди быстро меняются — проверяйте официальные сведения перед выездом.")}</p><a class="text-link" href="https://www.rs.ge/" target="_blank" rel="noreferrer">${ht("Georgia Revenue Service", "Служба доходов Грузии")} ↗</a></div></article><article><span>${ICON.nav}</span><div><h3>Yandex Go</h3><p>${ht("A ride from the airport or around Yerevan. Confirm your fare in the app.", "Поездка из аэропорта или по Еревану. Проверяйте стоимость в приложении.")}</p><a class="text-link" href="https://go.yandex/" target="_blank" rel="noreferrer">${ht("Open Yandex Go", "Открыть Yandex Go")} ↗</a></div></article><article><span>բ</span><div><h3>${ht("A few useful words", "Полезные слова")}</h3><dl class="phrases"><div><dt>Barev · Բարև</dt><dd>${ht("Hello", "Здравствуйте")}</dd></div><div><dt>Shnorhakalutyun · Շնորհակալություն</dt><dd>${ht("Thank you", "Спасибо")}</dd></div><div><dt>Inch arje? · Ի՞նչ արժե</dt><dd>${ht("How much?", "Сколько стоит?")}</dd></div><div><dt>Ayo / Voch · Այո / Ոչ</dt><dd>${ht("Yes / No", "Да / Нет")}</dd></div></dl></div></article></div></div>`;
   $("#haiqDialog").showModal();
 }
 const araHistory = [];
@@ -3447,7 +3486,7 @@ function todayHoursLine(google, date = new Date()) {
   if (!Array.isArray(lines) || lines.length !== 7) return "";
   return String(lines[(date.getDay() + 6) % 7] || "");
 }
-// Real hours and ratings Ara may quote. Only places Google returned data for.
+// Real hours and ratings Arev may quote. Only places Google returned data for.
 function livePlacesSummary() {
   return Object.keys(state.googlePlaces || {})
     .map((id) => {
@@ -3520,7 +3559,7 @@ async function askAra(text) {
       return reply;
     }
   } catch {
-    /* fall back to Ara's built-in answers */
+    /* fall back to Arev's built-in answers */
   }
   return araReply(text);
 }
@@ -3528,13 +3567,13 @@ function araReply(text) {
   const q = text.toLowerCase();
   if (/скид|купон|deal|coupon/.test(q))
     return ht(
-      "A little local perk: our sample Lavash coupon takes 20% off. Find it in Deals, then keep the QR in your wallet. These are illustrative offers, not redeemable coupons.",
-      "Местный бонус: пример купона Lavash со скидкой 20%. Найдите его в «Скидках» и сохраните QR в кошельке. Это пример, купон не действует.",
+      "Gnanq has no discounts yet. Tours, stays and eSIM can be booked with partners in the Book tab.",
+      "Скидок в Gnanq пока нет. Туры, жильё и eSIM можно забронировать у партнёров во вкладке «Бронь».",
     );
   if (/esim|интернет|связ|rate|курс|ларс|border/.test(q))
     return ht(
-      "Open First day in Armenia for eSIM options, sample AMD rates, Upper Lars guidance and Yandex Go. Live rates and border conditions aren’t available here.",
-      "Откройте «Первый день в Армении»: eSIM, пример курса AMD, сведения о Верхнем Ларсе и Yandex Go. Текущие курсы и статус границы здесь недоступны.",
+      "Open First day in Armenia for eSIM options, where to check exchange rates, Upper Lars guidance and Yandex Go.",
+      "Откройте «Первый день в Армении»: eSIM, где узнать курс, сведения о Верхнем Ларсе и Yandex Go.",
     );
   if (/rain|дожд/.test(q))
     return ht(
@@ -3547,8 +3586,8 @@ function araReply(text) {
       "Начните со свежего лаваша, долмы и армянского кофе. Lavash и библиотека Мирзояна — отличный выбор. Загляните в «Рядом» или «Скидки».",
     );
   return ht(
-    "Barev! I’m Ara. Your route is ready in My Trip, and I’ve picked a few discoveries in Nearby. Ask me about food, rain, coupons or your first day in Armenia.",
-    "Барев! Я Ара. Ваш маршрут готов в «Моей поездке», а в «Рядом» есть мои рекомендации. Спросите про еду, дождь, купоны или первый день в Армении.",
+    "Barev! I’m Arev. Your route is ready in My Trip, and I’ve picked a few discoveries in Nearby. Ask me about food, rain, day trips or your first day in Armenia.",
+    "Барев! Я Арев. Ваш маршрут готов в «Моей поездке», а в «Рядом» есть мои рекомендации. Спросите про еду, дождь, поездки или первый день в Армении.",
   );
 }
 const ruWords = {
@@ -3558,11 +3597,12 @@ const ruWords = {
   "My plan": "Мой план",
   Map: "Карта",
   Deals: "Скидки",
+  Book: "Бронь",
   Explore: "Обзор",
   "Near me": "Рядом",
   Tours: "Туры",
-  Ara: "Ара",
-  "Ask Ara": "Спросить Ару",
+  Arev: "Арев",
+  "Ask Arev": "Спросить Арева",
   "Your local friend": "Ваш местный друг",
   "Sample replies · not live AI": "Примеры ответов · не настоящий ИИ",
   "Where should Armenia take you?": "Куда вас приведёт Армения?",
@@ -3751,7 +3791,7 @@ function localizeHaiq() {
       }
     } else node.textContent = node._en;
   }
-  $("#chatInput").placeholder = ht("Ask Ara about Armenia…", "Спросите Ару об Армении…");
+  $("#chatInput").placeholder = ht("Ask Arev about Armenia…", "Спросите Арева об Армении…");
   document.querySelector('[data-i18n="Your local friend"]').textContent = ht(
     "Your local friend",
     "Ваш местный друг",
@@ -3761,7 +3801,7 @@ function localizeHaiq() {
     "ИИ-гид · цены и часы работы лучше уточнять",
   );
 }
-/* ---------- My plan (redesign): day schema on top, one day at a time, Ara's tip, decisions ---------- */
+/* ---------- My plan (redesign): day schema on top, one day at a time, Arev's tip, decisions ---------- */
 const ruDayTitle = (title) => {
   const t = cleanTitle(title);
   return haiq.lang === "ru" ? ruWords[t] || t : t;
@@ -3856,6 +3896,19 @@ const RU_DESC = {
   "crumbs-bread-factory": "Пекарня-кафе: завтраки, хлеб, выпечка, кофе.",
 };
 Object.assign(ruWords, {
+  "Yerevan walk": "Прогулка по Еревану",
+  "Tufenkian Old Dilijan": "Туфенкян Старый Дилижан",
+  "Tufenkian Historic Yerevan Hotel": "Отель Туфенкян Исторический Ереван",
+  "Confirm check-in time and availability with the hotel.":
+    "Уточните в отеле время заезда и наличие мест.",
+  "Check opening hours and reservation requirements with the restaurant.":
+    "Уточните часы работы и нужна ли бронь.",
+  "Paid entry · bring some cash in dram.": "Вход платный · возьмите немного наличных драмов.",
+  "Late arrival · light fades early in shoulder season.":
+    "Поздний приезд · в межсезонье темнеет рано.",
+  "Wear proper shoes · paths can be uneven.": "Удобная обувь · тропы бывают неровными.",
+  "Check admission and opening hours before visiting; dress modestly for churches.":
+    "Проверьте часы работы и вход заранее; в храмы — в закрытой одежде.",
   Sherep: "Шереп",
   Lavash: "Лаваш",
   Dolmama: "Долмама",
@@ -3885,7 +3938,7 @@ function planDateLabel(i, long) {
       : { weekday: "short", day: "numeric", timeZone: "UTC" },
   );
 }
-function drawPlanMap(tp) {
+function drawPlanMap(tp, color = "#6e1b2d") {
   const el = $("#planMap");
   if (!el) return;
   loadLeaflet()
@@ -3900,28 +3953,25 @@ function drawPlanMap(tp) {
         scrollWheelZoom: false,
       });
       haiq.planMap = map;
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 18,
-        attribution: "&copy; OpenStreetMap",
-      }).addTo(map);
+      planTiles().addTo(map);
       if (!pts.length) return map.setView([BASE.lat, BASE.lng], 12);
       L.polyline(
         pts.map((p) => [p.lat, p.lng]),
-        { color: "#6e1b2d", weight: 3, dashArray: "2 8", lineCap: "round" },
+        { color, weight: 4, opacity: 0.85, lineCap: "round", lineJoin: "round" },
       ).addTo(map);
       pts.forEach((p, k) =>
         L.marker([p.lat, p.lng], {
           icon: L.divIcon({
-            html: `<b>${k + 1}</b>`,
+            html: `<b style="background:${color}">${k + 1}</b>`,
             className: "plan-pin",
-            iconSize: [30, 36],
-            iconAnchor: [15, 34],
+            iconSize: [26, 26],
+            iconAnchor: [13, 13],
           }),
         }).addTo(map),
       );
       map.fitBounds(
         pts.map((p) => [p.lat, p.lng]),
-        { padding: [40, 40], maxZoom: 15 },
+        { paddingTopLeft: [30, 40 + safeTop()], paddingBottomRight: [30, 50], maxZoom: 15 },
       );
     })
     .catch(() => {
@@ -3929,6 +3979,14 @@ function drawPlanMap(tp) {
     });
 }
 const DAY_COLORS = ["#6E1B2D", "#B45309", "#1F4E79", "#3F7A55", "#7C5CBF", "#0E7490", "#9D174D"];
+// Standard OpenStreetMap tiles (no key needed), shown in true colours (no sepia filter).
+const planTiles = () =>
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap",
+  });
+const safeTop = () =>
+  parseInt(getComputedStyle(document.documentElement).getPropertyValue("--safe-t")) || 0;
 function drawTripMap() {
   const el = $("#planMap");
   if (!el) return;
@@ -3938,12 +3996,8 @@ function drawTripMap() {
       haiq.planMap?.remove();
       const map = L.map(el, { zoomControl: false, scrollWheelZoom: false });
       haiq.planMap = map;
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 18,
-        attribution: "&copy; OpenStreetMap",
-      }).addTo(map);
+      planTiles().addTo(map);
       const all = [];
-      const labeled = [];
       state.plan.forEach((d, k) => {
         const pts = dayPlan(d)
           .stops.map((st) => coords(st.entity))
@@ -3952,27 +4006,26 @@ function drawTripMap() {
         const color = DAY_COLORS[k % DAY_COLORS.length];
         L.polyline(
           pts.map((p) => [p.lat, p.lng]),
-          { color, weight: 3, dashArray: "2 8", lineCap: "round" },
+          { color, weight: 4, opacity: 0.85, lineCap: "round", lineJoin: "round" },
         ).addTo(map);
-        pts.forEach((p, j) => {
-          const m = L.marker([p.lat, p.lng], {
+        pts.forEach((p) => {
+          L.marker([p.lat, p.lng], {
             icon: L.divIcon({
-              html: `<b style="background:${color}"></b>`,
-              className: "plan-dot",
-              iconSize: [18, 18],
-              iconAnchor: [9, 9],
+              html: `<b style="background:${color}">${k + 1}</b>`,
+              className: "plan-pin",
+              iconSize: [26, 26],
+              iconAnchor: [13, 13],
             }),
           }).addTo(map);
-          const crowded = labeled.some((q) => haversine(q, p) < 30);
-          if (j === 0 && !crowded && labeled.push(p))
-            m.bindTooltip(
-              `${ht(`Day ${k + 1}`, `День ${k + 1}`)} · ${escapeHtml(ruDayTitle(d.title))}`,
-              { permanent: true, direction: "top", offset: [0, -8], className: "plan-flag" },
-            );
           all.push([p.lat, p.lng]);
         });
       });
-      if (all.length) map.fitBounds(all, { padding: [50, 40], maxZoom: 12 });
+      if (all.length)
+        map.fitBounds(all, {
+          paddingTopLeft: [30, 40 + safeTop()],
+          paddingBottomRight: [30, 50],
+          maxZoom: 13,
+        });
       else map.setView([BASE.lat, BASE.lng], 9);
     })
     .catch(() => {
@@ -3999,81 +4052,433 @@ function planOverviewHtml() {
     })
     .join("");
 }
+// My plan — simple day-by-day list like Wanderlog (approved Lovable prototype).
+// Map on top, day pills, stop rows with "⋯" (move / delete), "+ Add a place to this day".
+// Every sheet closes after its action; a toast offers Undo.
+const dayColor = (k) => DAY_COLORS[k % DAY_COLORS.length];
+const dayPill = (k) =>
+  `${ht(`Day ${k + 1}`, `День ${k + 1}`)}${tripStart() ? ` ${planDateLabel(k)}` : ""}`;
+const clock = (m) =>
+  `${String(Math.floor((m % 1440) / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+// Directions in Yandex Maps (Russian) or Google Maps (English)
+function routeUrl(a, b, walk) {
+  return haiq.lang === "ru"
+    ? `https://yandex.ru/maps/?rtext=${a.lat},${a.lng}~${b.lat},${b.lng}&rtt=${walk ? "pd" : "auto"}`
+    : `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=${walk ? "walking" : "driving"}`;
+}
+const kmText = (km) =>
+  km < 1
+    ? ht(`${Math.round(km * 1000)} m`, `${Math.round(km * 1000)} м`)
+    : ht(`${Math.round(km)} km`, `${Math.round(km)} км`);
+// One move between two stops: mode, minutes, road km (≈ 1.3 × straight line)
+function moveInfo(a, b, leg) {
+  const km = haversine(coords(a), coords(b));
+  const walk = km < 1.5;
+  return {
+    walk,
+    mins: walk ? Math.max(3, Math.round((km / 4.5) * 60)) : leg,
+    km: walk ? km * 1.2 : km * 1.3,
+  };
+}
+function dayTotals(tp) {
+  let mins = 0;
+  let km = 0;
+  tp.stops.forEach((st, j) => {
+    const nxt = tp.stops[j + 1];
+    if (!nxt) return;
+    const m = moveInfo(st.entity, nxt.entity, nxt.leg);
+    mins += m.mins;
+    km += m.km;
+  });
+  return { mins, km };
+}
+function recoRow(k) {
+  const list = recommendFor(state.plan[k]).slice(0, 6);
+  if (!list.length) return "";
+  return `<div class="lp-reco"><p>${ht("Recommended for this day", "Рекомендуем на этот день")}</p><div class="lp-reco-row">${list
+    .map(
+      (e) =>
+        `<div class="lp-reco-card"><button class="lp-reco-ph detail-button" data-id="${e.id}">${img(e)}</button><button class="lp-reco-name detail-button" data-id="${e.id}">${escapeHtml(placeLabel(e))}</button><button class="lp-reco-add" data-add-pick="${e.id}" data-add-pick-day="${k}" aria-label="${ht("Add", "Добавить")}">＋</button></div>`,
+    )
+    .join("")}</div></div>`;
+}
+function planStopsHtml(k) {
+  const day = state.plan[k];
+  const tp = dayPlan(day);
+  if (!tp.stops.length)
+    return `<div class="lp-empty">${ht("Free day — add a place", "Свободный день — добавьте место")}</div>`;
+  return tp.stops
+    .map((st, j) => {
+      const e = st.entity;
+      const nxt = tp.stops[j + 1];
+      let move = "";
+      if (nxt) {
+        const m = moveInfo(e, nxt.entity, nxt.leg);
+        move = `<div class="lp-move"><i></i><span>${m.walk ? "🚶" : "🚗"} ${ht(`${m.mins} min`, `${m.mins} мин`)} · ${kmText(m.km)}</span><a href="${routeUrl(coords(e), coords(nxt.entity), m.walk)}" target="_blank" rel="noreferrer">${ht("Directions", "Маршрут")} ↗</a></div>`;
+      }
+      const flash = haiq.flashId === e.id ? " flash" : "";
+      return `<div class="lp-stop${flash}" data-stop-row="${k}:${j}" data-stop-id="${e.id}"><button class="lp-grip" data-grip="${k}:${j}" aria-label="${ht("Drag to reorder", "Потяните, чтобы поменять порядок")}">⋮⋮</button><button class="lp-thumb detail-button" data-id="${e.id}">${img(e)}<i style="background:${dayColor(k)}">${j + 1}</i></button><button class="lp-copy detail-button" data-id="${e.id}"><b>${escapeHtml(placeLabel(e))}</b><small>${clock(st.arrive)}–${clock(st.depart)}</small></button><button class="lp-more" data-stop-menu="${k}" data-stop-pid="${e.id}" aria-label="${ht("Stop actions", "Действия с местом")}">⋯</button></div>${move}`;
+    })
+    .join("");
+}
+// "All days": one simple card per day — big title, photos of its places; tap opens the day
+function overviewDay(k) {
+  const tp = dayPlan(state.plan[k]);
+  const names = tp.stops.map((st) => placeLabel(st.entity));
+  return `<button class="lp-ov" data-plan-day="${k}"><span class="lp-ov-top"><i style="background:${dayColor(k)}"></i>${escapeHtml(dayPill(k))}</span><b>${escapeHtml(ruDayTitle(state.plan[k].title))}</b><span class="lp-ov-ph">${tp.stops
+    .slice(0, 4)
+    .map((st) => img(st.entity))
+    .join(
+      "",
+    )}</span><small>${names.length ? escapeHtml(names.join(" · ")) : ht("Free day — tap to add places", "Свободный день — нажмите, чтобы добавить места")}</small></button>`;
+}
+function dayTotalLine(k) {
+  const tp = dayPlan(state.plan[k]);
+  if (tp.stops.length < 2) return "";
+  const t = dayTotals(tp);
+  return `<p class="lp-total">${ht(`On the road ${fmtDurL(t.mins)} · ≈ ${kmText(t.km)}`, `В пути ${fmtDurL(t.mins)} · ≈ ${kmText(t.km)}`)}</p>`;
+}
+function stayCard() {
+  if (haiq.hideStay) return "";
+  return `<div class="lp-stay"><button class="lp-stay-x" data-stay-hide aria-label="${ht("Hide", "Скрыть")}">✕</button><b>🏨 ${ht("Where will you stay?", "Где будете жить?")}</b><p>${ht("Hotels and apartments in Yerevan — book on Booking.com.", "Отели и апартаменты в Ереване — бронь на Booking.com.")}</p><a class="lp-stay-btn" href="https://www.booking.com/searchresults.html?ss=Yerevan" target="_blank" rel="noreferrer">${ht("Find a stay", "Найти жильё")} ↗</a></div>`;
+}
+function planShareText() {
+  const lines = [ht("My trip to Armenia — Gnanq", "Моя поездка в Армению — Gnanq"), ""];
+  state.plan.forEach((d, k) => {
+    lines.push(`${dayPill(k)} · ${ruDayTitle(d.title)}`);
+    dayPlan(d).stops.forEach((st, j) =>
+      lines.push(`  ${j + 1}. ${placeLabel(st.entity)} — ${clock(st.arrive)}`),
+    );
+    lines.push("");
+  });
+  return lines.join("\n").trim();
+}
+async function sharePlan() {
+  const text = planShareText();
+  try {
+    if (navigator.share) return await navigator.share({ title: "Gnanq", text });
+  } catch (err) {
+    if (err?.name === "AbortError") return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(ht("Plan copied — paste it into a chat", "План скопирован — вставьте его в чат"));
+  } catch {
+    showToast(ht("Couldn't share the plan", "Не получилось поделиться планом"));
+  }
+}
+const ARA_PLAN_QS = () => [
+  ht("Where to eat near my plan?", "Где поесть рядом с моим планом?"),
+  ht("Make today lighter", "Сделай день легче"),
+  ht("What if it rains?", "Что делать, если дождь?"),
+  ht("How do I get to Garni?", "Как добраться до Гарни?"),
+];
+function openAraFromPlan() {
+  $("#conciergeDialog").showModal();
+  const log = $("#chatLog");
+  if (log && !log.querySelector(".lp-ara-qs"))
+    log.insertAdjacentHTML(
+      "afterbegin",
+      `<div class="lp-ara-qs"><p>${ht("Try asking:", "Спросите, например:")}</p>${ARA_PLAN_QS()
+        .map(
+          (q) => `<button type="button" data-ara-q="${escapeHtml(q)}">↳ ${escapeHtml(q)}</button>`,
+        )
+        .join("")}</div>`,
+    );
+}
 function renderHaiqPlan() {
   const root = $("#tripRoot");
   if (!root) return;
   if (!state.plan.length) {
-    root.innerHTML = `<div class="plan-empty"><h1 class="display-sm">${ht("No trip yet", "Поездки пока нет")}</h1><p>${ht("Pick dates and places — Ara will lay them out by day.", "Выберите даты и места — Ара разложит их по дням.")}</p><button class="lux-cta" data-wiz-start>${ht("Build my trip", "Собрать поездку")}</button></div>`;
+    root.innerHTML = `<div class="plan-empty"><h1 class="display-sm">${ht("No trip yet", "Поездки пока нет")}</h1><p>${ht("Pick dates and places — Arev will lay them out by day.", "Выберите даты и места — Арев разложит их по дням.")}</p><button class="lux-cta" data-wiz-start>${ht("Build my trip", "Собрать поездку")}</button></div>`;
     return;
   }
   const n = state.plan.length;
   const i = Math.min(haiq.planDay ?? currentDayIndex(), n - 1);
-  const day = state.plan[i];
-  const tp = dayPlan(day);
-  const overview = haiq.planTab !== "day";
-  const region = state.planner.region || "daytrips";
-  const title = region === "yerevan" ? ht("Yerevan", "Ереван") : ht("Armenia", "Армения");
+  const all = haiq.planTab === "overview";
+  const title =
+    (state.planner.region || "daytrips") === "yerevan"
+      ? ht("Yerevan", "Ереван")
+      : ht("Armenia", "Армения");
   const range = tripStart()
     ? `${planDateLabel(0, true)} – ${planDateLabel(n - 1, true)}`
     : ht("dates flexible", "даты гибкие");
-  const sugg = routeSuggestions(i);
-  const tip = sugg.find((x) => x.kind === "add");
-  const dayIssues = tripIssues()
-    .map((it, k) => ({ ...it, k }))
-    .filter((it) => it.day === i);
-  const stops = tp.stops
-    .map((st, k) => {
-      const e = st.entity;
-      const nxt = tp.stops[k + 1];
-      const c = couponForEntity(e.id);
-      let move = "";
-      if (nxt) {
-        const a = coords(e),
-          b = coords(nxt.entity);
-        const km = haversine(a, b);
-        const walk = km < 2;
-        const mins = walk ? Math.max(3, Math.round((km / 4.5) * 60)) : nxt.leg;
-        const url = `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=${walk ? "walking" : "driving"}`;
-        move = `<a class="pp-move" href="${url}" target="_blank" rel="noreferrer">${walk ? "🚶" : "🚗"} ${fmtDurL(mins)} ${walk ? ht("on foot", "пешком") : ht("by car", "на машине")} · <u>${ht("Directions", "Маршрут")}</u></a>`;
-      }
-      return `<li><button class="pp-stop detail-button" data-id="${e.id}"><span class="pp-stop-photo">${img(e, "", "hero")}<i>${k + 1}</i><em>${fmtTime(st.arrive)} · ${fmtDurL(st.duration)}</em>${c ? `<strong>−${c.off}% HAIQ</strong>` : ""}</span><b>${escapeHtml(placeLabel(e))}</b><small>${escapeHtml(entityDesc(e))}</small></button>${move}</li>`;
-    })
+  const days = (all ? state.plan.map((_, k) => k) : [i])
+    .map((k) =>
+      all
+        ? overviewDay(k)
+        : `<section class="lp-day"><h2 class="lp-day-big">${escapeHtml(ruDayTitle(state.plan[k].title))}</h2>${dayTotalLine(k)}${planStopsHtml(k)}${recoRow(k)}<button class="lp-add" data-add-day="${k}">＋ ${ht("Add a place", "Добавить место")}</button>${stayCard()}</section>`,
+    )
     .join("");
   const saved = state.saved.map(getEntityById).filter(Boolean);
-  const body = overview
-    ? `<h1 class="pp-h1">${ht(`${title}: ${n} days`, `${title}: ${n} ${n === 1 ? "день" : n < 5 ? "дня" : "дней"}`)}</h1><p class="pp-sub">${escapeHtml(range)}</p>${planOverviewHtml()}`
-    : `<h1 class="pp-h1 pp-cap">${escapeHtml(tripStart() ? planDateLabel(i, true) : ht(`Day ${i + 1}`, `День ${i + 1}`))}</h1><p class="pp-sub">${escapeHtml(ruDayTitle(day.title))} · ${tp.stops.length} ${ht(tp.stops.length === 1 ? "place" : "places", tp.stops.length === 1 ? "место" : tp.stops.length < 5 && tp.stops.length > 1 ? "места" : "мест")}</p>
-      ${dayIssues
-        .map((it) => {
-          const [icon, label] = issueAction(it);
-          return `<div class="pp-need"><span>${icon}</span><b>${escapeHtml(it.text)}</b><button data-issue="${it.k}">${label}</button></div>`;
-        })
-        .join("")}
-      ${tip ? `<div class="pp-ara"><img src="${araSrc()}" alt="" width="44" height="44"><p><b>${ht("Ara", "Ара")}:</b> ${escapeHtml(placeLabel(getEntityById(tip.id)))} ${ht("is on your way", "по пути")}</p><button data-suggest="${sugg.indexOf(tip)}" data-suggest-day="${i}">${ht("Add", "Добавить")}</button></div>` : ""}
-      <ol class="pp-stops">${stops || `<li class="pp-sub">${ht("No places this day yet.", "На этот день пока нет мест.")}</li>`}</ol>`;
   root.innerHTML = `
-    <div class="pp-map-wrap"><div id="planMap" class="wl-map"></div><button class="pp-edit" data-wiz-start>✎ ${ht("Edit", "Изменить")}</button></div>
-    <div class="pp">
+    <div class="pp-map-wrap${haiq.mapBig ? " big" : ""}"><div id="planMap" class="wl-map"></div><button class="lp-map-btn" data-map-toggle aria-label="${ht("Bigger map", "Карта крупнее")}">${haiq.mapBig ? "↙" : "⤢"}</button></div>
+    <div class="pp lp"><span class="lp-handle" data-sheet-drag aria-hidden="true"></span>
       ${state.userBuilt ? "" : `<button class="pp-sample" data-wiz-start>✨ ${ht("This is a sample. Build your own →", "Это пример. Соберите свой →")}</button>`}
-      <div class="pp-pills"><button class="${overview ? "on" : ""}" data-plan-overview>${ht("All days", "Все дни")}</button>${state.plan.map((_, k) => `<button class="${!overview && k === i ? "on" : ""}" data-plan-day="${k}">${ht(`Day ${k + 1}`, `День ${k + 1}`)}</button>`).join("")}</div>
-      ${body}
+      <div class="lp-head"><div><h1 class="pp-h1">${ht(`${title}: ${n} ${n === 1 ? "day" : "days"}`, `${title}: ${n} ${n === 1 ? "день" : n < 5 ? "дня" : "дней"}`)}</h1><p class="pp-sub">${escapeHtml(range)}</p></div><div class="lp-head-btns"><button class="lp-icon" data-plan-share aria-label="${ht("Share", "Поделиться")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7h14v-7"/></svg></button><button class="lp-icon" data-wiz-start aria-label="${ht("Change", "Изменить")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/></svg></button></div></div>
+      <div class="pp-pills lp-pills"><button class="${all ? "on" : ""}" data-plan-overview>${ht("All days", "Все дни")}</button>${state.plan.map((_, k) => `<button class="${!all && k === i ? "on" : ""}" data-plan-day="${k}"><i style="background:${!all && k === i ? "#fff" : dayColor(k)}"></i>${escapeHtml(dayPill(k))}</button>`).join("")}</div>
+      ${days}
       ${saved.length ? `<h2 class="pp-h2">${ht("Saved for later", "Сохранено на потом")}</h2><div class="saved-row">${saved.map((e) => `<div class="saved-item"><button class="detail-button" data-id="${e.id}">${img(e)}<span>${escapeHtml(placeLabel(e))}</span></button><button class="saved-remove" data-unsave="${e.id}" aria-label="Remove">${ICON.close}</button></div>`).join("")}</div>` : ""}
       <button class="bw-link pp-new" data-wiz-start>${ht("Start a new trip", "Начать новую поездку")}</button>
     </div>
-    <div class="pp-cta-wrap"><button class="bw-cta" data-catalog-open>＋ ${ht("Add a place", "Добавить место")}</button><button class="bw-link" data-open-concierge>✨ ${ht("Ara, help me", "Ара, помоги")}</button></div>`;
-  if (haiq.wallet.length) root.insertAdjacentHTML("beforeend", walletTemplate());
-  if (overview) drawTripMap();
-  else drawPlanMap(tp);
+    <button class="lp-fab" data-plan-ara aria-label="${ht("Ask Arev", "Спросить Арева")}">✨ ${ht("Arev", "Арев")}</button>`;
+  $(".lp-pills .on")?.scrollIntoView({ inline: "center", block: "nearest" });
+  if (all) drawTripMap();
+  else drawPlanMap(dayPlan(state.plan[i]), dayColor(i));
 }
+// Bottom sheets
+function lpSheet(inner, tall) {
+  closeLpSheet();
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `<div class="lp-sheet" data-sheet-close role="dialog" aria-modal="true"><div class="lp-sheet-card${tall ? " tall" : ""}"><span class="lp-grab"></span>${inner}</div></div>`,
+  );
+  localizeHaiq();
+}
+function closeLpSheet() {
+  document.querySelectorAll(".lp-sheet").forEach((x) => x.remove());
+}
+function stopMenuSheet(k, id) {
+  const e = getEntityById(id);
+  lpSheet(
+    `<p class="lp-sheet-t">${escapeHtml(placeLabel(e))}</p><button class="lp-act" data-sheet-move="${k}" data-sheet-pid="${id}">⇄ ${ht("Move to another day", "Перенести в другой день")}</button><button class="lp-act danger" data-sheet-del="${k}" data-sheet-pid="${id}">🗑 ${ht("Delete", "Удалить")}</button><button class="lp-act muted" data-sheet-close>${ht("Cancel", "Отмена")}</button>`,
+  );
+}
+function moveDaySheet(k, id) {
+  lpSheet(
+    `<div class="lp-sheet-top"><p class="lp-sheet-t">${ht("Move to which day?", "В какой день перенести?")}</p><button class="lp-x" data-sheet-close aria-label="${ht("Cancel", "Отмена")}">✕</button></div>${state.plan
+      .map(
+        (d, j) =>
+          `<button class="lp-act lp-dayopt" ${j === k ? "disabled" : `data-move-to="${j}" data-move-from="${k}" data-move-pid="${id}"`}><i style="background:${dayColor(j)}"></i><span>${escapeHtml(dayPill(j))}<small>${escapeHtml(ruDayTitle(d.title))}</small></span>${j === k ? `<em>${ht("currently here", "сейчас здесь")}</em>` : ""}</button>`,
+      )
+      .join("")}`,
+  );
+}
+const ADD_IDS = () => [...PICK_PLACE_IDS, ...PICK_FOOD_IDS];
+function addPlaceSheet(k) {
+  const used = new Set(state.plan.flatMap((d) => d.stops));
+  const tab = haiq.addTab || "sight";
+  const pool = (tab === "sight" ? PICK_PLACE_IDS : PICK_FOOD_IDS)
+    .map(getEntityById)
+    .filter((e) => e && !used.has(e.id));
+  const left = ADD_IDS().filter((id) => !used.has(id)).length;
+  lpSheet(
+    `<div class="lp-sheet-top"><p class="lp-sheet-t">${ht("Add to", "Добавить в")} ${escapeHtml(dayPill(k))}</p><button class="lp-x" data-sheet-close aria-label="${ht("Cancel", "Отмена")}">✕</button></div>${
+      left
+        ? `<div class="lp-tabs"><button class="${tab === "sight" ? "on" : ""}" data-add-tab="sight" data-add-tab-day="${k}">${ht("Sights", "Места")}</button><button class="${tab === "food" ? "on" : ""}" data-add-tab="food" data-add-tab-day="${k}">${ht("Food", "Еда")}</button></div><div class="lp-grid">${pool.map((e) => placeTile(e, false, `data-add-pick="${e.id}" data-add-pick-day="${k}"`, "＋")).join("") || `<p class="lp-none">${ht("All of these are already in your plan", "Все эти места уже в плане")}</p>`}</div>`
+        : `<p class="lp-none">${ht("All places are already in your plan", "Все места уже в вашем плане")}</p>`
+    }`,
+    true,
+  );
+}
+// A place tile: photo + name always visible; ⓘ opens the place card.
+function placeTile(e, on, attrs, badge) {
+  return `<div class="lp-tile${on ? " on" : ""}"><button class="lp-tile-main" ${attrs} aria-pressed="${on}"><span class="lp-tile-ph">${img(e)}<em>${on ? "✓" : badge}</em></span><b>${escapeHtml(placeLabel(e))}</b><small>${escapeHtml(entityDesc(e))}</small></button><button class="lp-info detail-button" data-id="${e.id}" aria-label="${ht("About this place", "Об этом месте")}">i</button></div>`;
+}
+// Toast with Undo
+function planSnapshot() {
+  return state.plan.map((d) => [...d.stops]);
+}
+function planToast(msg, snap) {
+  $(".lp-toast")?.remove();
+  clearTimeout(haiq.toastTimer);
+  haiq.undoSnap = snap;
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `<div class="lp-toast" role="status"><span>${escapeHtml(msg)}</span><button data-plan-undo>${ht("Undo", "Отменить")}</button></div>`,
+  );
+  haiq.toastTimer = setTimeout(() => $(".lp-toast")?.remove(), 4500);
+}
+function afterPlanEdit(dayIdx, flashId) {
+  state.userBuilt = true;
+  persistTrip();
+  if (dayIdx != null) {
+    haiq.planDay = dayIdx;
+    haiq.planTab = "day";
+  }
+  haiq.flashId = flashId || null;
+  clearTimeout(haiq.flashTimer);
+  if (flashId) haiq.flashTimer = setTimeout(() => (haiq.flashId = null), 2000);
+  renderHaiqPlan();
+  localizeHaiq();
+  if (flashId)
+    $(`.lp-stop[data-stop-id="${flashId}"]`)?.scrollIntoView({
+      block: "center",
+      behavior: "smooth",
+    });
+}
+document.addEventListener(
+  "click",
+  (ev) => {
+    const b = ev.target.closest(
+      "[data-stop-menu],[data-sheet-move],[data-sheet-del],[data-sheet-close],[data-move-to],[data-add-day],[data-add-tab],[data-add-pick],[data-plan-undo],[data-wiz-tab],[data-wiz-popular],[data-plan-share],[data-plan-ara],[data-ara-q],[data-stay-hide],[data-map-toggle]",
+    );
+    if (!b) return;
+    if (b.hasAttribute("data-sheet-close") && b.classList.contains("lp-sheet") && ev.target !== b)
+      return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    const d = b.dataset;
+    if (d.stopMenu != null) return stopMenuSheet(Number(d.stopMenu), d.stopPid);
+    if (b.hasAttribute("data-plan-share")) return sharePlan();
+    if (b.hasAttribute("data-plan-ara")) return openAraFromPlan();
+    if (d.araQ) {
+      $("#chatInput").value = d.araQ;
+      b.closest(".lp-ara-qs")?.remove();
+      return $("#chatForm").requestSubmit();
+    }
+    if (b.hasAttribute("data-stay-hide")) {
+      haiq.hideStay = true;
+      return b.closest(".lp-stay")?.remove();
+    }
+    if (b.hasAttribute("data-map-toggle")) return setMapBig(!haiq.mapBig);
+    if (d.sheetMove != null) return moveDaySheet(Number(d.sheetMove), d.sheetPid);
+    if (d.sheetDel != null) {
+      const snap = planSnapshot();
+      const k = Number(d.sheetDel);
+      state.plan[k].stops = state.plan[k].stops.filter((x) => x !== d.sheetPid);
+      closeLpSheet();
+      afterPlanEdit(null);
+      return planToast(ht("Removed", "Удалено"), snap);
+    }
+    if (d.moveTo != null) {
+      const snap = planSnapshot();
+      const to = Number(d.moveTo);
+      const id = d.movePid;
+      state.plan.forEach((x) => (x.stops = x.stops.filter((s) => s !== id)));
+      state.plan[to].stops.push(id);
+      closeLpSheet();
+      afterPlanEdit(to, id);
+      return planToast(ht(`Moved to Day ${to + 1}`, `Перенесено в День ${to + 1}`), snap);
+    }
+    if (d.addDay != null) {
+      haiq.addTab = "sight";
+      return addPlaceSheet(Number(d.addDay));
+    }
+    if (d.addTab) {
+      haiq.addTab = d.addTab;
+      return addPlaceSheet(Number(d.addTabDay));
+    }
+    if (d.addPick) {
+      const snap = planSnapshot();
+      const k = Number(d.addPickDay);
+      const id = d.addPick;
+      state.plan.forEach((x) => (x.stops = x.stops.filter((s) => s !== id)));
+      state.plan[k].stops.push(id);
+      closeLpSheet();
+      afterPlanEdit(k, id);
+      return planToast(ht("Added", "Добавлено"), snap);
+    }
+    if (b.hasAttribute("data-plan-undo")) {
+      const snap = haiq.undoSnap;
+      $(".lp-toast")?.remove();
+      if (!snap) return;
+      state.plan.forEach((x, k) => (x.stops = snap[k] || []));
+      haiq.undoSnap = null;
+      return afterPlanEdit(null);
+    }
+    if (b.hasAttribute("data-sheet-close")) return closeLpSheet();
+    if (d.wizTab) {
+      haiq.wizTab = d.wizTab;
+      return renderPlanner();
+    }
+    if (b.hasAttribute("data-wiz-popular")) {
+      state.planner.anchors = [...POPULAR_IDS];
+      return renderPlanner();
+    }
+  },
+  true,
+);
+function setMapBig(big) {
+  haiq.mapBig = big;
+  const w = $(".pp-map-wrap");
+  if (!w) return;
+  w.classList.toggle("big", big);
+  w.style.height = "";
+  const btn = w.querySelector("[data-map-toggle]");
+  if (btn) btn.textContent = big ? "↙" : "⤢";
+  setTimeout(() => {
+    haiq.planMap?.invalidateSize();
+    renderPlanMapOnly();
+  }, 260);
+  if (!big) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function renderPlanMapOnly() {
+  const n = state.plan.length;
+  const i = Math.min(haiq.planDay ?? currentDayIndex(), n - 1);
+  if (haiq.planTab !== "day") drawTripMap();
+  else drawPlanMap(dayPlan(state.plan[i]), dayColor(i));
+}
+document.addEventListener("pointerdown", (ev) => {
+  const h = ev.target.closest("[data-sheet-drag]");
+  if (!h) return;
+  const w = $(".pp-map-wrap");
+  if (!w) return;
+  const y0 = ev.clientY;
+  const h0 = w.getBoundingClientRect().height;
+  w.classList.add("dragging");
+  const move = (e2) => {
+    w.style.height = `${Math.max(200, Math.min(window.innerHeight * 0.8, h0 + e2.clientY - y0))}px`;
+  };
+  const up = (e2) => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    w.classList.remove("dragging");
+    const dy = e2.clientY - y0;
+    setMapBig(Math.abs(dy) < 6 ? !haiq.mapBig : dy > 0);
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+});
+// Drag a stop up/down by its handle (within one day)
+document.addEventListener("pointerdown", (ev) => {
+  const g = ev.target.closest("[data-grip]");
+  if (!g) return;
+  const [k, j] = g.dataset.grip.split(":").map(Number);
+  const geo = () => state.plan[k].stops.filter((id) => isGeo(getEntityById(id)));
+  let idx = j;
+  let y0 = ev.clientY;
+  g.setPointerCapture(ev.pointerId);
+  g.closest(".lp-stop").classList.add("drag");
+  const move = (e2) => {
+    const dy = e2.clientY - y0;
+    const list = geo();
+    const to = dy > 64 && idx < list.length - 1 ? idx + 1 : dy < -64 && idx > 0 ? idx - 1 : idx;
+    if (to === idx) return;
+    const id = list[idx];
+    const other = list[to];
+    const s = state.plan[k].stops;
+    const a = s.indexOf(id);
+    const c = s.indexOf(other);
+    [s[a], s[c]] = [s[c], s[a]];
+    idx = to;
+    y0 = e2.clientY;
+    haiq.flashId = null;
+    renderHaiqPlan();
+    $(`.lp-stop[data-stop-id="${id}"]`)?.classList.add("drag");
+  };
+  const up = () => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
+    state.userBuilt = true;
+    persistTrip();
+    renderHaiqPlan();
+    localizeHaiq();
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", up);
+});
 // Place card: "+ Add to plan" opens a day picker (like Wanderlog), instead of a silent "Save".
 function planPickSheet(id) {
   const e = getEntityById(id);
   if (!e || !state.plan.length) return "";
   const colors = ["#6E1B2D", "#B45309", "#1F4E79", "#3F7A55", "#7C5CBF", "#0E7490", "#9D174D"];
-  return `<div class="pick-sheet" role="dialog" aria-label="${ht("Add to plan", "Добавить в план")}"><div class="pick-card"><div class="pick-head"><button class="text-link" data-pick-close>${ht("Cancel", "Отмена")}</button><b>${ht("Add", "Добавить")} «${escapeHtml((haiq.lang === "ru" && ruWords[shortName(e)]) || shortName(e))}»</b><span></span></div><p class="pick-label">${ht("Which day", "В какой день")}</p>${state.plan
+  return `<div class="pick-sheet" role="dialog" aria-label="${ht("Add to plan", "Добавить в план")}"><div class="pick-card"><div class="pick-head"><button class="bw-back" data-pick-close>‹ ${ht("Back", "Назад")}</button><b>${ht("Move", "Перенести")} «${escapeHtml((haiq.lang === "ru" && ruWords[shortName(e)]) || shortName(e))}»</b><span></span></div><p class="pick-label">${ht("To which day", "В какой день")}</p>${state.plan
     .map((d, k) => {
       const has = d.stops.includes(id);
-      return `<button class="pick-day" ${has ? "disabled" : `data-pick-day="${k}" data-pick-id="${id}"`}><i style="background:${colors[k % colors.length]}"></i><span><b>${escapeHtml(planDateLabel(k, true))}</b><small>${ht(`Day ${k + 1}`, `День ${k + 1}`)} · ${escapeHtml(ruDayTitle(d.title))}</small></span>${has ? `<em>✓ ${ht("already there", "уже в этом дне")}</em>` : ""}</button>`;
+      return `<button class="pick-day" ${has ? "disabled" : `data-pick-day="${k}" data-pick-id="${id}"`}><i style="background:${colors[k % colors.length]}"></i><span><b>${escapeHtml(planDateLabel(k, true))}</b><small>${tripStart() ? `${ht(`Day ${k + 1}`, `День ${k + 1}`)} · ` : ""}${escapeHtml(ruDayTitle(d.title))}</small></span>${has ? `<em>✓ ${ht("already there", "уже в этом дне")}</em>` : ""}</button>`;
     })
     .join(
       "",
@@ -4081,7 +4486,7 @@ function planPickSheet(id) {
 }
 renderMyTrip = renderHaiqPlan;
 
-/* ---------- Build a trip: 4 short steps (dates → where → places → Ara builds) ---------- */
+/* ---------- Build a trip: 4 short steps (dates → where → places → Arev builds) ---------- */
 // Answers from the first-launch questions seed the planner once.
 function seedPlannerFromPrefs() {
   if (state.userBuilt || haiq.seeded) return;
@@ -4145,32 +4550,58 @@ function wizCalendar(p) {
   }
   return `<div class="lux-cal"><div class="lux-cal-head"><b>${title}</b><span><button data-cal-nav="-1" aria-label="‹">‹</button><button data-cal-nav="1" aria-label="›">›</button></span></div><div class="lux-cal-wd">${wd.map((w) => `<span>${w}</span>`).join("")}</div><div class="lux-cal-grid">${cells.join("")}</div></div>${picked || `<p class="lux-hint">${ht("Tap the first day, then the last (up to 7 days)", "Нажмите первый день, потом последний (до 7 дней)")}</p>`}`;
 }
-// Photo tiles for "What do you want to see?": a place id, or an interest (food, wine).
-const PICK_TILES = [
-  { id: "khor-virap", t: ["Ararat & Khor Virap", "Арарат и Хор Вирап"] },
-  { id: "geghard-monastery", t: ["Monastery in the rock", "Монастырь в скале"] },
-  { id: "garni-temple", t: ["Garni temple", "Храм Гарни"] },
-  { id: "cascade-complex", t: ["Cascade & city views", "Каскад и вид на город"] },
-  { id: "republic-square", t: ["Republic Square", "Площадь Республики"] },
-  { id: "matenadaran", t: ["Ancient manuscripts", "Древние рукописи"] },
-  { id: "noravank", t: ["Noravank in the mountains", "Нораванк в горах"] },
-  { id: "sevanavank-lake-sevan", t: ["Lake Sevan", "Озеро Севан"] },
-  { id: "dilijan-national-park", t: ["Dilijan forests", "Леса Дилижана"] },
-  { id: "tatev-monastery", t: ["Tatev & the cable car", "Татев и канатная дорога"] },
-  {
-    interest: "food",
-    photo: "lavash-restaurant",
-    src: "/assets/lavash.jpg",
-    t: ["Armenian food", "Армянская еда"],
-  },
-  { interest: "wine", photo: "in-vino", t: ["Armenian wine", "Армянское вино"] },
+// "What is this trip about?" — big chips, like Wanderlog's trip preferences.
+const TRIP_TOPICS = [
+  ["history", "⛪", ["Top sights & history", "Главное и история"]],
+  ["food", "🍽", ["Food", "Еда"]],
+  ["wine", "🍷", ["Wine", "Вино"]],
+  ["nature", "⛰", ["Nature", "Природа"]],
+  ["nightlife", "🌙", ["Evenings & bars", "Вечера и бары"]],
+  ["hiking", "🥾", ["Hiking", "Походы"]],
+];
+const POPULAR_IDS = [
+  "republic-square",
+  "cascade-complex",
+  "garni-temple",
+  "geghard-monastery",
+  "khor-virap",
+  "sevanavank-lake-sevan",
+  "lavash-restaurant",
+  "dolmama",
 ];
 const YEREVAN_IDS = new Set(["cascade-complex", "republic-square", "matenadaran"]);
-function pickCount(p) {
-  return (
-    p.anchors.length +
-    PICK_TILES.filter((x) => x.interest && p.interests.includes(x.interest)).length
-  );
+const PICK_PLACE_IDS = [
+  "republic-square",
+  "cascade-complex",
+  "matenadaran",
+  "garni-temple",
+  "geghard-monastery",
+  "khor-virap",
+  "noravank",
+  "sevanavank-lake-sevan",
+  "dilijan-national-park",
+  "tatev-monastery",
+];
+const PICK_FOOD_IDS = [
+  "lavash-restaurant",
+  "sherep-restaurant",
+  "dolmama",
+  "tavern-yerevan",
+  "in-vino",
+  "mirzoyan-library",
+  "gouroo-club-garden",
+  "crumbs-bread-factory",
+];
+// Places that match the chosen topics go first.
+function pickScore(e, interests) {
+  const tags = new Set(interests.flatMap((i) => interestToTags[i] || []));
+  return (e.tags || []).filter((t) => tags.has(t)).length;
+}
+function pickRow(e, on) {
+  return `<button class="wl-pick ${on ? "on" : ""}" data-plan-anchor="${e.id}" aria-pressed="${on}">${img(e, "wl-pick-img")}<span class="wl-pick-copy"><b>${escapeHtml(placeLabel(e))}</b><small>${escapeHtml(entityDesc(e))}</small></span><i>${on ? "✓" : ""}</i></button>`;
+}
+function wizStepHead(step, total) {
+  return `<div class="bw-top"><button class="bw-back" data-wiz-back>‹ ${ht("Back", "Назад")}</button><div class="bw-steps">${Array.from({ length: total }, (_, k) => `<span class="${k <= step ? "on" : ""}"></span>`).join("")}</div></div>`;
 }
 function renderWizard() {
   const root = $("#plannerRoot");
@@ -4178,28 +4609,110 @@ function renderWizard() {
   if (haiq.catalogOpen) return renderCatalog();
   seedPlannerFromPrefs();
   const p = state.planner;
-  const step = Math.min(haiq.wiz || 0, 1);
+  const step = Math.min(haiq.wiz || 0, 3);
   let body = "";
   let cta = "";
   if (step === 0) {
     body = `<h1>${ht("When are you in Armenia?", "Когда вы в Армении?")}</h1><p class="bw-sub">${ht("Tap the first day, then the last", "Нажмите первый день, потом последний")}</p>${wizCalendar(p)}`;
     cta = `<button class="bw-cta" data-wiz-next>${ht("Next", "Дальше")}</button><button class="bw-link" data-wiz-nodates>${ht("Not sure about dates yet", "Даты пока не знаю")}</button>`;
-  } else {
-    body = `<h1>${ht("What do you want to see?", "Что хотите увидеть?")}</h1><p class="bw-sub">${ht("Tap the photos you like 👆", "Нажмите на фото, что нравится 👆")}</p><div class="bw-grid">${PICK_TILES.map(
-      (x) => {
-        const e = getEntityById(x.id || x.photo);
-        if (!e) return "";
-        const on = x.id ? p.anchors.includes(x.id) : p.interests.includes(x.interest);
-        const attr = x.id ? `data-plan-anchor="${x.id}"` : `data-wiz-int="${x.interest}"`;
-        return `<button class="bw-tile ${on ? "on" : ""}" ${attr} aria-pressed="${on}"><span class="bw-photo">${x.src ? `<img src="${x.src}" alt="" loading="lazy">` : img(e, "", "hero")}<i>${on ? "✓" : ""}</i></span><b>${ht(x.t[0], x.t[1])}</b></button>`;
+  } else if (step === 1) {
+    body = `<h1>${ht("What is this trip about?", "О чём будет поездка?")}</h1><p class="bw-sub">${ht("Pick as many as you like", "Можно выбрать несколько")}</p><div class="wl-topics">${TRIP_TOPICS.map(
+      ([k, icon, t]) => {
+        const on = p.interests.includes(k);
+        return `<button class="wl-topic ${on ? "on" : ""}" data-wiz-int="${k}" aria-pressed="${on}"><span>${icon}</span>${ht(t[0], t[1])}</button>`;
       },
     ).join("")}</div>`;
-    const n = pickCount(p);
-    cta = `<button class="bw-cta" data-plan-build>${ht("Done", "Готово")}${n ? ` <em>${n}</em>` : ""}</button><button class="bw-link" data-wiz-ara>✨ ${ht("Not sure — Ara, pick for me", "Не знаю — Ара, выбери за меня")}</button>`;
+    cta = `<button class="bw-cta" data-wiz-next>${ht("Next", "Дальше")}</button>`;
+  } else {
+    const tab = haiq.wizTab || "sight";
+    const byScore = (ids) =>
+      ids
+        .map(getEntityById)
+        .filter(Boolean)
+        .map((e, i) => ({ e, i, sc: pickScore(e, p.interests) }))
+        .sort((x, y) => y.sc - x.sc || x.i - y.i)
+        .map((x) => x.e);
+    const count = (ids) => p.anchors.filter((id) => ids.includes(id)).length;
+    const cs = count(PICK_PLACE_IDS);
+    const cf = count(PICK_FOOD_IDS);
+    const list = byScore(tab === "sight" ? PICK_PLACE_IDS : PICK_FOOD_IDS);
+    body = `<h1>${ht("Choose places", "Выберите места")}</h1><p class="bw-sub">${ht("Tap a photo to pick it. Arev puts them into days.", "Нажмите на фото, чтобы выбрать. Арев разложит по дням.")}</p><div class="lp-tabs"><button class="${tab === "sight" ? "on" : ""}" data-wiz-tab="sight">${ht("Sights", "Места")}${cs ? ` (${cs})` : ""}</button><button class="${tab === "food" ? "on" : ""}" data-wiz-tab="food">${ht("Food", "Еда")}${cf ? ` (${cf})` : ""}</button></div><button class="lp-popular" data-wiz-popular>${ht("Select all popular", "Выбрать всё популярное")}</button><div class="lp-grid">${list.map((e) => placeTile(e, p.anchors.includes(e.id), `data-plan-anchor="${e.id}"`, "")).join("")}</div>`;
+    const n = p.anchors.length;
+    cta = `<button class="bw-cta" ${n ? "data-wiz-next" : "disabled"}>${n ? ht(`${n} selected · Next →`, `Выбрано ${n} · Дальше →`) : ht("Select at least one place", "Выберите хотя бы одно место")}</button>`;
   }
-  root.innerHTML = `<div class="bw"><div class="bw-top"><button class="bw-back" data-wiz-back aria-label="${ht("Back", "Назад")}">‹</button><div class="bw-steps">${[0, 1, 2].map((k) => `<span class="${k <= step ? "on" : ""}"></span>`).join("")}</div></div>${body}<div class="bw-cta-wrap">${cta}</div></div>`;
+  if (step === 3) {
+    const n = p.anchors.length;
+    const fill = p.fill !== false;
+    body = `<h1>${ht("Build a day-by-day plan?", "Собрать план по дням?")}</h1><p class="bw-sub">${ht("Arev groups your places by area and day. You can change everything later.", "Арев разложит места по районам и дням. Всё можно поменять потом.")}</p><div class="wl-wiz-map"><div id="wizMap"></div><span class="lp-wiz-count">${ht(`${n} places`, `${n} ${n === 1 ? "место" : n < 5 ? "места" : "мест"}`)}</span></div><button class="lux-switch lp-fill${fill ? " on" : ""}" data-wiz-fill aria-pressed="${fill}"><span>${ht("Add more places to fill my days", "Добавить ещё места, чтобы заполнить дни")}</span><i></i></button>`;
+    cta = `<button class="bw-cta" data-plan-build>✨ ${ht("Arev, build my plan", "Арев, собери план")}</button><button class="bw-link" data-plan-build data-wiz-self>${ht("I'll do it myself", "Сделаю сам")}</button>`;
+  }
+  root.innerHTML = `<div class="bw">${wizStepHead(step, 4)}${body}<div class="bw-cta-wrap">${cta}</div></div>`;
+  if (step === 3) drawWizMap();
 }
-// Before the main "build" handler runs: Ara fills the days, and the region follows the picked places.
+function drawWizMap() {
+  const el = $("#wizMap");
+  if (!el) return;
+  const ids = state.planner.anchors.length ? state.planner.anchors : PICK_PLACE_IDS.slice(0, 5);
+  loadLeaflet()
+    .then(() => {
+      if (!document.body.contains(el)) return;
+      haiq.wizMap?.remove();
+      const map = L.map(el, { zoomControl: false, scrollWheelZoom: false, dragging: false });
+      haiq.wizMap = map;
+      planTiles().addTo(map);
+      const pts = ids.map((id) => coords(getEntityById(id))).filter(Boolean);
+      pts.forEach((pt) =>
+        L.marker([pt.lat, pt.lng], {
+          icon: L.divIcon({
+            html: "<b></b>",
+            className: "plan-dot wiz-dot",
+            iconSize: [18, 18],
+            iconAnchor: [9, 9],
+          }),
+        }).addTo(map),
+      );
+      if (pts.length)
+        map.fitBounds(
+          pts.map((pt) => [pt.lat, pt.lng]),
+          { padding: [30, 30], maxZoom: 13 },
+        );
+      else map.setView([BASE.lat, BASE.lng], 9);
+    })
+    .catch(() => {
+      el.innerHTML = `<p class="plan-map-off">${ht("Map is unavailable offline", "Карта недоступна без интернета")}</p>`;
+    });
+}
+// "Arev is building your plan" — shown while the plan is assembled (like Wanderlog).
+function renderBuilding() {
+  const root = $("#plannerRoot");
+  const p = state.planner;
+  const steps = [
+    ht("Creating your trip", "Создаю поездку"),
+    ht("Applying your interests", "Учитываю ваши интересы"),
+    ht(`Mapping ${p.anchors.length || 5} places`, `Ставлю на карту мест: ${p.anchors.length || 5}`),
+    p.fill === false ? null : ht("Filling the gaps", "Заполняю пустые места"),
+    ht("Optimising the route", "Строю удобный маршрут"),
+  ].filter(Boolean);
+  root.innerHTML = `<div class="bw wl-build"><img src="${araSrc()}" alt="" width="72" height="72"><h1>${ht("Arev is building your plan", "Арев собирает ваш план")}</h1><ul>${steps.map((t, k) => `<li style="animation-delay:${k * 0.45}s"><i style="animation-delay:${k * 0.45 + 0.35}s">✓</i>${t}</li>`).join("")}</ul></div>`;
+}
+// Every place the person picked must end up in the plan, on the day where it fits best.
+function placeMissingAnchors() {
+  const inPlan = new Set(state.plan.flatMap((d) => d.stops));
+  state.planner.anchors
+    .filter((id) => !inPlan.has(id))
+    .forEach((id) => {
+      const ent = getEntityById(id);
+      if (!ent || !coords(ent) || !state.plan.length) return;
+      let best = null;
+      state.plan.forEach((day, k) => {
+        const ins = insertionFor(ent, day);
+        if (ins && (!best || ins.extra < best.extra)) best = { k, pos: ins.pos, extra: ins.extra };
+      });
+      const day = state.plan[best.k];
+      day.stops = previewIds(day, { kind: "add", id, pos: best.pos });
+      day.estimatedCost = estimateDailyCost(day, currentInputs());
+    });
+}
 document.addEventListener("input", (e) => {
   if (!e.target.matches("[data-catalog-q]")) return;
   haiq.catalogQ = e.target.value;
@@ -4210,17 +4723,165 @@ document.addEventListener("input", (e) => {
   inp.focus();
   inp.setSelectionRange(pos, pos);
 });
+// "Build my plan" from picked places only: group by area (like the Lovable prototype).
+// Yerevan places together, Garni+Geghard, Khor Virap+Noravank, Sevan+Dilijan, Tatev alone;
+// max 4 sights a day, a food place at lunch on Yerevan days, free days at the end.
+function buildPickedPlan() {
+  const inputs = getPlannerInputs();
+  const n = Math.max(1, Math.min(7, inputs.days || state.plan.length || 1));
+  const cl = (id) => tripClusters.find((c) => c.id === id);
+  const AREA = ["yerevan", "garni-geghard", "ararat-vayots-dzor", "sevan-dilijan", "tatev-syunik"];
+  const areaOf = (id) => AREA.slice(1).find((a) => cl(a)?.baseStops.includes(id)) || "yerevan";
+  const ids = [...new Set(state.planner.anchors)].filter((id) => getEntityById(id));
+  const food = ids.filter((id) => PICK_FOOD_IDS.includes(id));
+  const sights = ids.filter((id) => !PICK_FOOD_IDS.includes(id));
+  let buckets = [];
+  AREA.forEach((a) => {
+    const list = sights.filter((id) => areaOf(id) === a);
+    const size = a === "tatev-syunik" ? 1 : 4;
+    for (let i = 0; i < list.length; i += size)
+      buckets.push({ area: a, sights: list.slice(i, i + size), food: [] });
+  });
+  if (!buckets.length && food.length) buckets.push({ area: "yerevan", sights: [], food: [] });
+  while (buckets.length > n) {
+    let best = null;
+    for (let i = 0; i < buckets.length; i++)
+      for (let j = i + 1; j < buckets.length; j++) {
+        const t = buckets[i].area === "tatev-syunik" || buckets[j].area === "tatev-syunik";
+        const sc = (t ? 100 : 0) + buckets[i].sights.length + buckets[j].sights.length;
+        if (!best || sc < best.sc) best = { i, j, sc };
+      }
+    buckets[best.i].sights.push(...buckets[best.j].sights);
+    buckets.splice(best.j, 1);
+  }
+  const rest = [...food];
+  buckets.forEach((b) => {
+    if (rest.length && b.area === "yerevan" && b.sights.length) b.food.push(rest.shift());
+  });
+  while (rest.length && buckets.length) {
+    const t =
+      [...buckets]
+        .filter((b) => b.area !== "tatev-syunik")
+        .sort((x, y) => x.food.length - y.food.length || x.sights.length - y.sights.length)[0] ||
+      buckets[0];
+    t.food.push(rest.shift());
+  }
+  let yerevanDays = 0;
+  const days = buckets.map((b) => {
+    const st = [...b.sights];
+    if (b.food.length) {
+      const at = st.length >= 2 ? 2 : st.length;
+      st.splice(at, 0, b.food[0]);
+      st.push(...b.food.slice(1));
+    }
+    const cid =
+      b.area !== "yerevan"
+        ? b.area
+        : b.sights.length
+          ? yerevanDays++
+            ? "yerevan-free"
+            : "yerevan-arrival"
+          : "yerevan-food";
+    return { cluster: cl(cid), stops: st };
+  });
+  while (days.length < n) days.push({ cluster: cl("yerevan-free"), stops: [] });
+  return days.map(({ cluster, stops }) => {
+    const day = {
+      clusterId: cluster.id,
+      title: cluster.title,
+      region: cluster.region,
+      note: cluster.note,
+      driveLevel: cluster.driveLevel,
+      transportNote:
+        cluster.driveLevel !== "none" ? "Tour/driver recommended" : "Walk/taxi within Yerevan",
+      stops,
+    };
+    day.estimatedCost = estimateDailyCost(day, inputs);
+    return day;
+  });
+}
+// "Fill my days": each day with fewer than 3 places gets the nearest unused places (max 4 a day).
+function fillThinDays() {
+  const used = new Set(state.plan.flatMap((d) => d.stops));
+  const usedClusters = new Set(state.plan.map((d) => d.clusterId));
+  state.plan.forEach((d) => {
+    const want = 3 - d.stops.filter((id) => isGeo(getEntityById(id))).length;
+    if (want <= 0) return;
+    let added = 0;
+    // First pass: at most one food place a day; second pass: a food day if no sights are left
+    [true, false].forEach((oneFood) =>
+      recommendFor(d, used, true).forEach((e) => {
+        if (added >= want) return;
+        if (
+          oneFood &&
+          PICK_FOOD_IDS.includes(e.id) &&
+          d.stops.some((id) => PICK_FOOD_IDS.includes(id))
+        )
+          return;
+        d.stops.push(e.id);
+        used.add(e.id);
+        added++;
+      }),
+    );
+    // A filled "free day" becomes a named Yerevan day
+    if (d.clusterId === "yerevan-free" && d.stops.length) {
+      const c = ["yerevan-arrival", "yerevan-food"]
+        .map((id) => tripClusters.find((x) => x.id === id))
+        .find((x) => x && !usedClusters.has(x.id));
+      if (c) {
+        usedClusters.add(c.id);
+        Object.assign(d, { clusterId: c.id, title: c.title, region: c.region, note: c.note });
+      }
+    }
+  });
+}
+// Places not yet in the plan, nearest to this day first (an empty day: its own area, else Yerevan).
+function recommendFor(day, used = new Set(state.plan.flatMap((d) => d.stops)), strict = false) {
+  const own = tripClusters.find((c) => c.id === day.clusterId);
+  // Same-area places first (Khor Virap for the Noravank day), then the nearest ones
+  const sameArea = (own?.baseStops || [])
+    .map(getEntityById)
+    .filter(
+      (e) =>
+        e && !used.has(e.id) && coords(e) && PICK_PLACE_IDS.concat(PICK_FOOD_IDS).includes(e.id),
+    );
+  const pts = day.stops.map((id) => coords(getEntityById(id))).filter(Boolean);
+  if (!pts.length && own)
+    own.baseStops.forEach((id) => coords(getEntityById(id)) && pts.push(coords(getEntityById(id))));
+  const c = pts.length
+    ? {
+        lat: pts.reduce((a, q) => a + q.lat, 0) / pts.length,
+        lng: pts.reduce((a, q) => a + q.lng, 0) / pts.length,
+      }
+    : BASE;
+  const hasFood = day.stops.some((id) => PICK_FOOD_IDS.includes(id));
+  const inCity = haversine(c, BASE) < 8;
+  const near = [...PICK_PLACE_IDS, ...PICK_FOOD_IDS]
+    .map(getEntityById)
+    .filter((e) => e && !used.has(e.id) && coords(e) && !sameArea.includes(e))
+    // When filling automatically, food goes only into Yerevan days
+    .filter((e) => !strict || inCity || !PICK_FOOD_IDS.includes(e.id))
+    .map((e) => ({ e, km: haversine(c, coords(e)) }))
+    .filter((x) => x.km < (strict ? 25 : 60))
+    .map((x) => ({ ...x, d: x.km + (PICK_FOOD_IDS.includes(x.e.id) && hasFood ? 25 : 0) }))
+    .sort((a, b) => a.d - b.d)
+    .map((x) => x.e);
+  return [...sameArea, ...near];
+}
+// Before the main "build" handler runs: the region follows the picked places; "I'll do it myself" keeps only them.
 document.addEventListener(
   "click",
   (e) => {
-    if (!e.target.closest("[data-plan-build]")) return;
+    const t = e.target.closest("[data-plan-build]");
+    if (!t) return;
     const a = state.planner.anchors;
-    state.planner.fill = true;
+    if (t.hasAttribute("data-wiz-self")) state.planner.fill = false;
+    else if (state.planner.fill !== false || !a.length) state.planner.fill = true;
     state.planner.region = a.some(
       (id) => id === "tatev-monastery" || id === "dilijan-national-park",
     )
       ? "all"
-      : a.length && a.every((id) => YEREVAN_IDS.has(id))
+      : a.length && a.every((id) => YEREVAN_IDS.has(id) || PICK_FOOD_IDS.includes(id))
         ? "yerevan"
         : "daytrips";
   },
@@ -4228,8 +4889,9 @@ document.addEventListener(
 );
 /* ---------- Catalog: "What to see" (like Mindtrip) ---------- */
 function catalogCard(e) {
-  const inDay = state.plan.findIndex((d) => d.stops.includes(e.id));
-  const c = couponForEntity(e.id);
+  const mine = state.userBuilt;
+  const inDay = mine ? state.plan.findIndex((d) => d.stops.includes(e.id)) : -1;
+  const picked = !mine && state.planner.anchors.includes(e.id);
   const from = coords(e);
   const near = from && haversine(BASE, from) < 6;
   const drive =
@@ -4239,8 +4901,38 @@ function catalogCard(e) {
   const btn =
     inDay >= 0
       ? `<span class="ct-in">✓ ${ht(`Day ${inDay + 1}`, `День ${inDay + 1}`)}</span>`
-      : `<span class="ct-add">＋ ${ht("Add", "В план")}</span>`;
-  return `<div class="ct-card"><button class="ct-photo" data-pick-open="${e.id}" aria-label="${ht("Add to plan", "В план")}">${img(e, "", "hero")}${btn}${c ? `<em class="ct-deal">−${c.off}% HAIQ</em>` : ""}</button><button class="ct-copy detail-button" data-id="${e.id}"><b>${escapeHtml((haiq.lang === "ru" && ruWords[shortName(e)]) || shortName(e))}</b><small>${drive}${e.estimatedPrice === "Free" ? ` · ${ht("free", "бесплатно")}` : ""}</small></button></div>`;
+      : picked
+        ? `<span class="ct-in">✓ ${ht("Picked", "Выбрано")}</span>`
+        : `<span class="ct-add">＋ ${ht("Add", "В план")}</span>`;
+  return `<div class="ct-card"><button class="ct-photo" data-quick-add="${e.id}" aria-label="${ht("Add to plan", "В план")}">${img(e, "", "hero")}${btn}</button><button class="ct-copy detail-button" data-id="${e.id}"><b>${escapeHtml(placeLabel(e))}</b><small>${drive}${e.estimatedPrice === "Free" ? ` · ${ht("free", "бесплатно")}` : ""}</small></button></div>`;
+}
+// One tap: Arev puts the place into the day where it adds the least travel (or the day the person opened).
+function quickAdd(id) {
+  const ent = getEntityById(id);
+  if (!ent) return null;
+  let best = null;
+  state.plan.forEach((day, k) => {
+    if (haiq.catalogDay != null && k !== haiq.catalogDay) return;
+    const ins = coords(ent) ? insertionFor(ent, day) : { pos: dayPlan(day).stops.length, extra: 0 };
+    if (ins && (!best || ins.extra < best.extra)) best = { k, pos: ins.pos, extra: ins.extra };
+  });
+  if (!best) return null;
+  const day = state.plan[best.k];
+  day.stops = previewIds(day, { kind: "add", id, pos: best.pos });
+  day.estimatedCost = estimateDailyCost(day, currentInputs());
+  state.saved = state.saved.filter((x) => x !== id);
+  persistSaved();
+  persistTrip();
+  return best.k;
+}
+function showAddedBar(id, k) {
+  $(".added-bar")?.remove();
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `<div class="added-bar" role="status"><span>✓ ${ht(`Added to Day ${k + 1}`, `Добавлено в день ${k + 1}`)}</span><button data-pick-open="${id}">${ht("Change", "Изменить")}</button></div>`,
+  );
+  clearTimeout(showAddedBar.t);
+  showAddedBar.t = setTimeout(() => $(".added-bar")?.remove(), 4000);
 }
 function renderCatalog() {
   const root = $("#plannerRoot");
@@ -4283,7 +4975,7 @@ function renderCatalog() {
       : "") + (tab === "all" || tab === "food" ? row(ht("Food & wine", "Еда и вино"), food) : "");
   const count = new Set(state.plan.flatMap((d) => d.stops.filter((id) => isGeo(getEntityById(id)))))
     .size;
-  root.innerHTML = `<div class="bw ct"><div class="bw-top"><button class="bw-back" data-catalog-close aria-label="${ht("Back", "Назад")}">‹</button><b class="ct-title">${ht("What to see", "Что посмотреть")}</b></div>
+  root.innerHTML = `<div class="bw ct"><div class="bw-top"><button class="bw-back" data-catalog-close aria-label="${ht("Back", "Назад")}">‹</button><b class="ct-title">${haiq.catalogDay != null && state.userBuilt ? ht(`Add to Day ${haiq.catalogDay + 1}`, `Добавить в день ${haiq.catalogDay + 1}`) : ht("What to see", "Что посмотреть")}</b></div>
     <label class="ct-search">🔍<input type="search" data-catalog-q value="${escapeHtml(haiq.catalogQ || "")}" placeholder="${ht("Monasteries, wine, Sevan…", "Монастыри, вино, Севан…")}"></label>
     <h1 class="ct-country">${ht("Armenia", "Армения")}</h1>
     <div class="ct-tabs">${[
@@ -4297,12 +4989,16 @@ function renderCatalog() {
       )
       .join("")}</div>
     ${sections || `<p class="bw-sub">${ht("Nothing found.", "Ничего не нашлось.")}</p>`}
-    ${state.plan.length ? `<div class="ct-bar"><span>${ht("In plan", "В плане")} <b>${count}</b> ${ht("places", "мест")} · ${state.plan.length} ${ht("days", "дн.")}</span><button data-catalog-close>${ht("Open plan", "Открыть план")}</button></div>` : ""}</div>`;
+    ${
+      state.userBuilt
+        ? `<div class="ct-bar"><span>${ht("In plan", "В плане")} <b>${count}</b> ${ht("places", "мест")} · ${state.plan.length} ${ht("days", "дн.")}</span><button data-catalog-close>${ht("Open plan", "Открыть план")}</button></div>`
+        : `<div class="ct-bar"><span>${ht("Picked", "Выбрано")} <b>${state.planner.anchors.length}</b> ${ht("places", "мест")}</span><button data-catalog-build>${ht("Build my plan", "Собрать план")}</button></div>`
+    }</div>`;
 }
 // Full-screen modes: the wizard and the plan hero hide the app header.
 function syncLuxMode() {
   const active = $(".screen.active")?.id;
-  const wiz = active === "plannerScreen" && (state.plannerView !== "building" || haiq.catalogOpen);
+  const wiz = active === "plannerScreen";
   document.documentElement.classList.toggle("wiz-mode", wiz);
   document.documentElement.classList.toggle(
     "hero-mode",
@@ -4311,7 +5007,87 @@ function syncLuxMode() {
 }
 
 renderToday = renderHaiqToday;
-renderDeals = renderHaiqDeals;
+// Book: real partner sites. The traveller pays there; Gnanq takes no payment.
+function renderHaiqBook() {
+  const ph = (id) => {
+    const e = getEntityById(id);
+    return e ? img(e, "", "hero") : "";
+  };
+  const btn = (label, url, main) =>
+    `<a class="bk-btn${main ? " main" : ""}" href="${url}" target="_blank" rel="noreferrer">${label} ↗</a>`;
+  const card = (photo, title, meta, buttons) =>
+    `<article class="bk-card"><div class="bk-ph">${photo}</div><div class="bk-body"><h3>${title}</h3><p>${meta}</p><div class="bk-btns">${buttons}</div></div></article>`;
+  const ru = haiq.lang === "ru";
+  const tourBtns = (
+    ru
+      ? [btn("Трипстер", TRIPSTER, true), btn("GetYourGuide", GYG)]
+      : [btn("GetYourGuide", GYG, true), btn("Tripster (Russian)", TRIPSTER)]
+  ).join("");
+  // Booking link with the trip dates, when the plan has them
+  const start = tripStart();
+  const n = state.plan.length;
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const stayUrl =
+    start && n
+      ? `https://www.booking.com/searchresults.html?ss=Yerevan&checkin=${iso(start)}&checkout=${iso(new Date(start.getTime() + n * 864e5))}`
+      : "https://www.booking.com/searchresults.html?ss=Yerevan";
+  // "For your trip": a stay for the plan dates + a tour for the first day out of Yerevan
+  const TOUR_FOR = {
+    "garni-geghard": 0,
+    "sevan-dilijan": 1,
+    "ararat-vayots-dzor": 2,
+    "tatev-syunik": 3,
+  };
+  const k = state.userBuilt ? state.plan.findIndex((d) => TOUR_FOR[d.clusterId] != null) : -1;
+  const tour = k >= 0 ? TOUR_ROUTES[TOUR_FOR[state.plan[k].clusterId]] : null;
+  const mine =
+    state.userBuilt && n
+      ? `<h2 class="bk-h2">${ht("For your trip", "Для вашей поездки")}</h2><div class="bk-mine">${
+          `<a class="bk-mini" href="${stayUrl}" target="_blank" rel="noreferrer"><span class="bk-ic" style="background:#5b3b8c"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V7M3 13h18v5M21 13v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10" r="2"/></svg></span><b>${ht("Stay", "Жильё")}</b><small>${start ? `${planDateLabel(0, true)} – ${planDateLabel(n - 1, true)}` : ht("Yerevan", "Ереван")}</small></a>` +
+          (tour
+            ? `<a class="bk-mini" href="${ru ? TRIPSTER : GYG}" target="_blank" rel="noreferrer"><span class="bk-ic" style="background:#2e7d5b"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg></span><b>${ht(`Tour for day ${k + 1}`, `Тур на день ${k + 1}`)}</b><small>${escapeHtml(tour[1][ru ? 1 : 0])}</small></a>`
+            : "") +
+          `<a class="bk-mini" href="https://www.airalo.com/armenia-esim" target="_blank" rel="noreferrer"><span class="bk-ic" style="background:#2c6e8f"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-2M10 18v-5M15 18V9M20 18V5"/></svg></span><b>eSIM</b><small>${ht("internet on arrival", "интернет с прилёта")}</small></a>`
+        }</div>`
+      : "";
+  $("#dealsRoot").innerHTML =
+    `<header class="screen-head"><p class="eyebrow">Gnanq · ${ht("BOOK", "БРОНЬ")}</p><h1 class="display-sm">${ht("Book your trip", "Забронировать")}</h1></header>${mine}<h2 class="bk-h2">${ht("Everything for the trip", "Всё для поездки")}</h2><div class="bk-list">` +
+    card(
+      ph("garni-temple"),
+      ht("Tours & day trips", "Туры и экскурсии"),
+      ht("Group and private, from Yerevan", "Групповые и частные, из Еревана"),
+      tourBtns,
+    ) +
+    card(
+      ph("cascade-complex"),
+      ht("Places to stay", "Жильё"),
+      ht("Hotels and apartments in Yerevan", "Отели и апартаменты в Ереване"),
+      btn(ht("Find a stay on Booking.com", "Найти на Booking.com"), stayUrl, true),
+    ) +
+    card(
+      `<div class="bk-art bk-esim"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="6" width="28" height="52" rx="6"/><path d="M27 48h10"/><path d="M24 30c5-5 11-5 16 0M27.5 34c3-3 6-3 9 0"/><circle cx="32" cy="38" r="1.5" fill="#fff"/></svg></div>`,
+      ht("eSIM for Armenia", "eSIM для Армении"),
+      ht("Mobile internet from the moment you land", "Мобильный интернет сразу после прилёта"),
+      btn(
+        ht("Get an eSIM on Airalo", "Купить eSIM на Airalo"),
+        "https://www.airalo.com/armenia-esim",
+        true,
+      ),
+    ) +
+    card(
+      ph("sevanavank-lake-sevan"),
+      ht("Car hire", "Прокат авто"),
+      ht("Compare local rental companies", "Сравнить местные прокаты"),
+      btn(
+        ht("Compare on Localrent", "Сравнить на Localrent"),
+        "https://localrent.com/en/armenia/yerevan/",
+        true,
+      ),
+    ) +
+    `</div><p class="mock-note">${ht("Gnanq takes no payment. Prices, payment and cancellation are on the partner site.", "Gnanq не принимает оплату. Цены, оплата и отмена — на сайте партнёра.")}</p>`;
+  localizeHaiq();
+}
+renderDeals = renderHaiqBook;
 const originalRenderAll = renderAll;
 renderAll = function () {
   originalRenderAll();
@@ -4325,15 +5101,15 @@ openScreen = function (id) {
   localizeHaiq();
   syncLuxMode();
 };
-const originalPlanner = renderPlanner;
 renderPlanner = function () {
-  if (state.plannerView !== "building") {
-    renderWizard();
+  if (state.plannerView === "building") {
+    renderBuilding();
     localizeHaiq();
     return syncLuxMode();
   }
-  originalPlanner();
+  renderWizard();
   localizeHaiq();
+  syncLuxMode();
 };
 const originalMap = renderMap;
 renderMap = function (fit = false) {
@@ -4370,8 +5146,17 @@ openEntityDetail = function (id) {
       else {
         const t = k
           .replace(/^Day (\d+) · stop (\d+) of (\d+)$/, "День $1 · место $2 из $3")
-          .replace(/^Arrive (\S+) · (.+) here$/, "Прибытие $1 · $2 на месте")
-          .replace(/^(\d+) min from (.+)$/, (m, a, b) => `${a} мин от ${ruWords[b] || b}`)
+          .replace(
+            /^Arrive (\S+) · (.+) here$/,
+            (m, a, b) =>
+              `Прибытие ${a} · ${b
+                .replace(/(\d+)h (\d+)m/, "$1 ч $2 мин")
+                .replace(/(\d+)h/, "$1 ч")
+                .replace(/(\d+) min/, "$1 мин")} на месте`,
+          )
+          .replace(/^(\d+) min from (.+)$/, (m, a, b) =>
+            /^Yerevan/.test(b) ? `${a} мин от центра Еревана` : `${a} мин от ${ruWords[b] || b}`,
+          )
           .replace(/^Attraction · (.+)$/i, "Место · $1")
           .replace(/^Restaurant · (.+)$/i, "Ресторан · $1")
           .replace(/^Free$/, "Бесплатно")
@@ -4402,6 +5187,7 @@ document.addEventListener("click", (e) => {
   // Place card → day picker
   if (b.dataset.pickOpen) {
     document.querySelectorAll(".pick-sheet").forEach((x) => x.remove());
+    $(".added-bar")?.remove();
     if (!state.plan.length) return openEntityDetail(b.dataset.pickOpen);
     const host = $("#entityDialog").open ? $("#entityDialog") : document.body;
     host.insertAdjacentHTML("beforeend", planPickSheet(b.dataset.pickOpen));
@@ -4415,8 +5201,10 @@ document.addEventListener("click", (e) => {
     const ent = getEntityById(id);
     const day = state.plan[k];
     if (!ent || !day) return;
+    state.plan.forEach((d) => (d.stops = d.stops.filter((x) => x !== id)));
     const pos = coords(ent) ? insertionFor(ent, day).pos : dayPlan(day).stops.length;
     day.stops = previewIds(day, { kind: "add", id, pos });
+    $(".added-bar")?.remove();
     day.estimatedCost = estimateDailyCost(day, currentInputs());
     state.saved = state.saved.filter((x) => x !== id);
     persistSaved();
@@ -4484,6 +5272,8 @@ document.addEventListener("click", (e) => {
   if (b.hasAttribute("data-wiz-start")) {
     haiq.wiz = 0;
     haiq.catalogOpen = false;
+    haiq.catalogDay = null;
+    if (!state.userBuilt) state.planner.anchors = [];
     state.plannerView = "form";
     openScreen("plannerScreen");
     renderPlanner();
@@ -4494,7 +5284,45 @@ document.addEventListener("click", (e) => {
     renderPlanner();
     window.scrollTo({ top: 0 });
   };
-  if (b.hasAttribute("data-wiz-next")) return wizGo(Math.min(1, (haiq.wiz || 0) + 1));
+  if (b.hasAttribute("data-wiz-next")) return wizGo(Math.min(3, (haiq.wiz || 0) + 1));
+  if (b.hasAttribute("data-wiz-all")) {
+    const all = [...PICK_PLACE_IDS, ...PICK_FOOD_IDS].filter((id) => getEntityById(id));
+    const allOn = all.every((id) => state.planner.anchors.includes(id));
+    state.planner.anchors = allOn ? [] : all;
+    renderPlanner();
+    return;
+  }
+  if (b.hasAttribute("data-wiz-fill")) {
+    state.planner.fill = state.planner.fill === false;
+    return renderPlanner();
+  }
+  if (b.dataset.quickAdd) {
+    const id = b.dataset.quickAdd;
+    if (!state.userBuilt) {
+      const list = state.planner.anchors;
+      state.planner.anchors = list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+      renderCatalog();
+      return localizeHaiq();
+    }
+    const has = state.plan.findIndex((d) => d.stops.includes(id));
+    if (has >= 0) {
+      document.body.insertAdjacentHTML("beforeend", planPickSheet(id));
+      return localizeHaiq();
+    }
+    const k = quickAdd(id);
+    renderCatalog();
+    localizeHaiq();
+    if (k != null) showAddedBar(id, k);
+    return;
+  }
+  if (b.hasAttribute("data-catalog-build")) {
+    haiq.catalogOpen = false;
+    haiq.catalogDay = null;
+    state.plannerView = "form";
+    haiq.wiz = 2;
+    renderPlanner();
+    return window.scrollTo({ top: 0 });
+  }
   if (b.dataset.wizInt) {
     const i = b.dataset.wizInt;
     const list = state.planner.interests;
@@ -4514,6 +5342,7 @@ document.addEventListener("click", (e) => {
   }
   if (b.hasAttribute("data-catalog-open")) {
     haiq.catalogOpen = true;
+    haiq.catalogDay = b.dataset.catalogDay != null ? Number(b.dataset.catalogDay) : null;
     state.plannerView = "form";
     openScreen("plannerScreen");
     renderPlanner();
@@ -4521,6 +5350,12 @@ document.addEventListener("click", (e) => {
   }
   if (b.hasAttribute("data-catalog-close")) {
     haiq.catalogOpen = false;
+    $(".added-bar")?.remove();
+    if (haiq.catalogDay != null) {
+      haiq.planDay = haiq.catalogDay;
+      haiq.planTab = "day";
+    }
+    haiq.catalogDay = null;
     return openScreen(state.plan.length ? "tripScreen" : "homeScreen");
   }
   if (b.dataset.catalogTab) {
@@ -4608,11 +5443,11 @@ const WELCOME_KEY = "haiq-welcome-v1";
 function welcomeHtml() {
   const rows = [
     [
-      "%",
-      ht("Discounts at partner places", "Скидки в заведениях-партнёрах"),
+      "✨",
+      ht("A trip plan in 4 steps", "План поездки за 4 шага"),
       ht(
-        "Show the QR at the venue. First partners are joining now.",
-        "Покажите QR на месте. Первые партнёры подключаются.",
+        "Pick dates and places — Arev puts them into days on a map.",
+        "Выберите даты и места — Арев разложит их по дням на карте.",
       ),
     ],
     [
@@ -4633,11 +5468,11 @@ function welcomeHtml() {
     ],
     [
       `<img src="${araSrc()}" alt="">`,
-      ht("Ara answers in RU & EN", "Ара отвечает на RU и EN"),
+      ht("Arev answers in RU & EN", "Арев отвечает на RU и EN"),
       ht("Ask anything about Armenia, any time.", "Спросите что угодно об Армении, в любое время."),
     ],
   ];
-  return `<div class="welcome"><span class="haiq-logo-mark welcome-mark">հ</span><h1>${ht("Barev! This is HAIQ", "Барев! Это HAIQ")}</h1><p class="welcome-lead">${ht("Your pocket guide to Armenia. Free, no registration.", "Ваш карманный гид по Армении. Бесплатно и без регистрации.")}</p><ul class="welcome-list">${rows.map(([i, t, d]) => `<li><span class="welcome-ico">${i}</span><div><strong>${t}</strong><small>${d}</small></div></li>`).join("")}</ul><div class="welcome-lang lang-switch"><button data-lang="en" class="${haiq.lang === "en" ? "active" : ""}">English</button><button data-lang="ru" class="${haiq.lang === "ru" ? "active" : ""}">Русский</button></div><button class="primary-button welcome-go" data-welcome-done>${ht("Start", "Начать")}</button></div>`;
+  return `<div class="welcome"><span class="haiq-logo-mark welcome-mark">հ</span><h1>${ht("Barev! This is Gnanq", "Барев! Это Gnanq")}</h1><p class="welcome-lead">${ht("Your pocket guide to Armenia. Free, no registration.", "Ваш карманный гид по Армении. Бесплатно и без регистрации.")}</p><ul class="welcome-list">${rows.map(([i, t, d]) => `<li><span class="welcome-ico">${i}</span><div><strong>${t}</strong><small>${d}</small></div></li>`).join("")}</ul><div class="welcome-lang lang-switch"><button data-lang="en" class="${haiq.lang === "en" ? "active" : ""}">English</button><button data-lang="ru" class="${haiq.lang === "ru" ? "active" : ""}">Русский</button></div><button class="primary-button welcome-go" data-welcome-done>${ht("Start", "Начать")}</button></div>`;
 }
 // Three quick questions after the welcome card. Answers stay on the phone ("haiq-prefs").
 const ONB = [
@@ -4645,7 +5480,7 @@ const ONB = [
     key: "who",
     multi: false,
     q: ["Who are you with in Armenia?", "С кем вы в Армении?"],
-    sub: ["So Ara suggests the right places", "Чтобы Ара советовал подходящие места"],
+    sub: ["So Arev suggests the right places", "Чтобы Арев советовал подходящие места"],
     opts: [
       ["solo", "🧳", "Solo", "Один / одна"],
       ["couple", "❤️", "As a couple", "Вдвоём"],
@@ -4671,7 +5506,7 @@ const ONB = [
     key: "days",
     multi: false,
     q: ["How long are you here?", "Сколько дней вы здесь?"],
-    sub: ["Ara will spread places across days", "Ара разложит места по дням"],
+    sub: ["Arev will spread places across days", "Арев разложит места по дням"],
     opts: [
       ["1-2", "☀️", "1–2 days", "1–2 дня"],
       ["3-5", "🗓️", "3–5 days", "3–5 дней"],
@@ -4733,7 +5568,7 @@ document
   .querySelector(".app-shell")
   .insertAdjacentHTML(
     "afterbegin",
-    `<header class="haiq-header"><a class="haiq-logo" href="/" aria-label="HAIQ home"><span class="haiq-logo-mark">հ</span><span><strong>HAIQ<span class="logo-dot">.</span></strong><small>ARMENIA TRAVEL GUIDE</small></span></a><div class="haiq-header-right"><span class="location-label">${ICON.pin} Yerevan, Armenia</span><button class="header-ara" data-open-concierge aria-label="Ask Ara"><img src="${araSrc()}" alt="" width="60" height="60">Ara</button><div class="lang-switch" aria-label="Language"><button data-lang="en" class="active" aria-pressed="true">EN</button><button data-lang="ru" aria-pressed="false">RU</button></div></div></header>`,
+    `<header class="haiq-header"><a class="haiq-logo" href="/" aria-label="Gnanq home"><span class="haiq-logo-mark">Գ</span><span><strong>Gnanq<span class="logo-dot">.</span></strong><small>ARMENIA TRAVEL GUIDE</small></span></a><div class="haiq-header-right"><span class="location-label">${ICON.pin} Yerevan, Armenia</span><button class="header-ara" data-open-concierge aria-label="Ask Arev"><img src="${araSrc()}" alt="" width="60" height="60">Arev</button><div class="lang-switch" aria-label="Language"><button data-lang="en" class="active" aria-pressed="true">EN</button><button data-lang="ru" aria-pressed="false">RU</button></div></div></header>`,
   );
 {
   const saved = readStored("haiq-lang", null);
