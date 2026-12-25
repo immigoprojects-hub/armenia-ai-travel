@@ -3036,7 +3036,7 @@ function renderHaiqToday() {
 
 <button data-explore-go="money"><span>${toolIcon("money")}</span>${ht("Exchange", "Обмен")}<small>${ht("ATMs", "Банкоматы")}</small></button>
 <a href="https://go.yandex/" target="_blank" rel="noreferrer"><span>${toolIcon("taxi")}</span>${ht("Taxi", "Такси")}<small>Yandex Go</small></a>
-<button data-screen-target="dealsScreen"><span>${toolIcon("book")}</span>${ht("Book", "Бронь")}<small>${ht("Tours, eSIM, car", "Туры, eSIM, авто")}</small></button>
+<button data-screen-target="dealsScreen"><span>${toolIcon("book")}</span>${ht("Book", "Бронь")}<small>${ht("Tours, stays", "Туры, отели")}</small></button>
 <button data-first-day><span>${toolIcon("help")}</span>${ht("Help", "Помощь")}<small>${ht("First day", "Первый день")}</small></button></div>`;
   const ru = haiq.lang === "ru";
   const events = `<section class="t2-section"><div class="t2-head"><div><p class="t2-kicker">${ht("WHAT’S ON", "АФИША")}</p><h2>${ht("Today in Yerevan", "Сегодня в Ереване")}</h2></div></div><div class="t2-events">

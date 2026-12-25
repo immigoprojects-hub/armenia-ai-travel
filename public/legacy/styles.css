@@ -1936,7 +1936,7 @@ body[data-screen="mapScreen"] main {
   height: calc(var(--nav-h) + var(--safe-b));
   padding: 0 6px var(--safe-b);
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   background: rgba(255, 252, 247, 0.94);
   backdrop-filter: blur(16px);
   border-top: 1px solid var(--line);
@@ -3407,7 +3407,7 @@ main {
 /* bottom nav: 5 tabs */
 .bottom-nav {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   align-items: stretch;
   overflow: visible;
   background: color-mix(in srgb, var(--ivory) 88%, transparent);
@@ -7343,4 +7343,133 @@ html.wiz-mode #plannerRoot {
 }
 .lp-head .pp-h1 {
   white-space: normal;
+}
+
+/* c-15: header fit (RU on Today, slim bar on other tabs), plan header gap */
+@media (max-width: 700px) {
+  .haiq-header {
+    margin: 0 14px;
+  }
+  .haiq-header-right {
+    gap: 6px;
+  }
+  .haiq-logo {
+    gap: 8px;
+    min-width: 0;
+  }
+  .haiq-logo-mark {
+    width: 32px;
+    height: 38px;
+  }
+  .haiq-logo small {
+    white-space: nowrap;
+  }
+  .header-ara {
+    flex: none;
+    padding: 4px 10px 4px 4px;
+  }
+  .header-ara img {
+    width: 28px;
+    height: 28px;
+  }
+  .lang-switch {
+    flex: none;
+    padding: 0;
+    gap: 0;
+  }
+  .lang-switch button {
+    height: 44px;
+  }
+  body:not([data-screen="homeScreen"]) .haiq-header {
+    height: 60px;
+  }
+}
+.lp-head {
+  margin-bottom: 12px;
+}
+
+/* c-15 (SB-28 rule): text >= 13px, tap targets >= 44px on Near me, Book, chat, trip wizard */
+.explore-address,
+.explore-meta,
+.explore-meta small,
+.explore-meta span,
+.photo-credit,
+.explore-links,
+.explore-links a,
+.explore-tile,
+.lux-cal-wd,
+.lux-picked small,
+.lux-picked span,
+.lux-hint,
+.bk-mini small,
+.bk-sub,
+.near-dist,
+.message,
+.ai-consent p {
+  font-size: 13px;
+}
+.message {
+  font-size: 14.5px;
+}
+.explore-chip,
+.explore-group,
+.explore-links a,
+.near-toggle,
+.tour-btn {
+  min-height: 44px;
+}
+.explore-chip {
+  align-items: center;
+}
+.explore-links a {
+  display: inline-flex;
+  align-items: center;
+}
+.lux-cal-grid button {
+  height: 44px;
+  min-width: 44px;
+}
+.lux-cal-head button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.lp-info {
+  width: 44px;
+  height: 44px;
+  left: 4px;
+  top: 4px;
+  font-size: 18px;
+  line-height: 44px;
+}
+.dialog-close {
+  width: 44px;
+  height: 44px;
+  top: 8px;
+  right: 8px;
+}
+.chat-form input,
+.chat-form button,
+.ai-consent .btn-primary,
+.ai-consent .text-link,
+.ai-consent-actions button,
+.bk-btn,
+.bw-back,
+.bw-cta,
+.lp-ara-qs button,
+.lp-toast button,
+.lp-reco-add,
+.lp-stay-x {
+  min-height: 44px;
+}
+.bw-back,
+.lp-reco-add,
+.lp-stay-x {
+  min-width: 44px;
+}
+.bw-back {
+  width: 44px;
+  height: 44px;
+}
+.ai-consent-actions {
+  flex-wrap: wrap;
 }
