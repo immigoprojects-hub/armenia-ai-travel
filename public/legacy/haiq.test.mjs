@@ -74,7 +74,14 @@ test("Ara actions only run for known places; open_coupon is ignored", () => {
 });
 
 test("app ships no demo coupon or wallet code", () => {
-  for (const word of ["showCoupon", "couponSave", "walletTemplate", "dealStory", "open_coupon", "haiq.wallet"])
+  for (const word of [
+    "showCoupon",
+    "couponSave",
+    "walletTemplate",
+    "dealStory",
+    "open_coupon",
+    "haiq.wallet",
+  ])
     assert.ok(!source.includes(word), `${word} must be gone`);
 });
 
@@ -132,10 +139,7 @@ test("consent gate: after agreeing the question is sent, and revoking stops it a
 });
 
 test("consent is checked in the chat form before anything is shown or sent", () => {
-  assert.match(
-    source,
-    /if \(!text\) return;\s*if \(!hasAiConsent\(\)\) return showAiConsent\(\);/,
-  );
+  assert.match(source, /if \(!text\) return;\s*if \(!hasAiConsent\(\)\) return showAiConsent\(\);/);
 });
 
 test("Privacy and Support links exist in the app, and the native build copies both pages", () => {
