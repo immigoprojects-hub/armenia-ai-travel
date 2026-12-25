@@ -12,6 +12,25 @@ export type RoadRoute = {
 const base = { lat: 40.1792, lng: 44.5133 };
 const cache = new Map<string, { expires: number; value: RoadRoute }>();
 const pending = new Map<string, Promise<RoadRoute>>();
+
+// A failure that says why, so logs and the app can tell a bad key from a missing road.
+class RouteProviderError extends Error {
+  constructor(
+    readonly reason: "provider_auth" | "rate_limited" | "no_route" | "provider_error",
+    readonly providerStatus: number,
+    readonly providerCode?: number,
+  ) {
+    super(`Routing provider returned ${providerStatus}`);
+  }
+}
+const reasonFor = (status: number, code?: number): RouteProviderError["reason"] =>
+  status === 401 || status === 403
+    ? "provider_auth"
+    : status === 429
+      ? "rate_limited"
+      : status === 404 || code === 2010 || code === 2009
+        ? "no_route"
+        : "provider_error";
 const geoCategories = new Set(["attractions", "restaurants-cafes", "hotels"]);
 
 export async function routeRequest(request: Request): Promise<Response> {
@@ -59,13 +78,25 @@ export async function routeRequest(request: Request): Promise<Response> {
             headers: { Authorization: apiKey, "Content-Type": "application/json" },
             body: JSON.stringify({
               coordinates: points.map((p) => [p!.lng, p!.lat]),
+              // Default snapping radius is 350 m: a sight off the road network would fail the
+              // whole day. -1 lets the provider snap to the nearest road at any distance.
+              radiuses: points.map(() => -1),
               // ORS only returns per-leg `segments` when instructions are on.
               instructions: true,
             }),
             signal: AbortSignal.timeout(15000),
           },
         );
-        if (!response.ok) throw new Error(`Routing provider returned ${response.status}`);
+        if (!response.ok) {
+          // Only the provider's numeric error code is read; its text may echo request data.
+          const detail = await response.json().catch(() => null);
+          const code = Number(detail?.error?.code);
+          throw new RouteProviderError(
+            reasonFor(response.status, code),
+            response.status,
+            Number.isFinite(code) ? code : undefined,
+          );
+        }
         const data = await response.json();
         const feature = data.features?.[0];
         const segments = feature?.properties?.segments;
@@ -94,9 +125,18 @@ export async function routeRequest(request: Request): Promise<Response> {
     }
     return Response.json(await task, { headers: { "Cache-Control": "private, max-age=300" } });
   } catch (error) {
-    console.error("Route unavailable", error instanceof Error ? error.message : "Unknown error");
+    const reason = error instanceof RouteProviderError ? error.reason : "provider_error";
+    console.error(
+      "Route unavailable",
+      error instanceof Error ? error.message : "Unknown error",
+      error instanceof RouteProviderError
+        ? { reason, providerCode: error.providerCode }
+        : error instanceof Error
+          ? error.name
+          : "",
+    );
     return Response.json(
-      { status: "unavailable" },
+      { status: "unavailable", reason },
       { status: 502, headers: { "Cache-Control": "no-store" } },
     );
   } finally {

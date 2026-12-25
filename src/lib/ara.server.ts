@@ -66,7 +66,7 @@ function systemPrompt(lang: "en" | "ru", trip: string, live: string): string {
     "Help with: what to see and eat, planning a day, getting around (Yandex Go, minibuses), weather-appropriate ideas, first-day tips (eSIM, cash, AMD), the Upper Lars border in general terms.",
     "You can act in the app with tools: add_to_plan, show_on_map, open_place. Use them when the user asks you to do something, or when one clear action obviously helps. Always also write a short sentence saying what you did.",
     "Opening hours, open-now status and ratings below come from Google and are the only ones you may state. Never invent prices, hours, phone numbers, live exchange rates, border queue times or partner discounts. If you don't know, say so and offer to open the place card.",
-    "Gnanq has no discounts or coupons. For tours, stays, eSIM, car hire and taxi, point to the Book tab (partner sites; HAIQ takes no payment).",
+    "Gnanq has no discounts or coupons. For tours, stays, eSIM, car hire and taxi, point to the Book tab (partner sites; Gnanq takes no payment).",
     "Catalogue (id: name). Only these ids work with tools:",
     placeIndex,
     live ? `Live place info (id | open now | today's hours | rating):\n${live}` : "",

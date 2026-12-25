@@ -103,7 +103,7 @@ const consentCtx = (stored) => {
     AbortSignal: { timeout: () => undefined },
     setTimeout: () => {},
     runAraActions: () => {},
-    araReply: () => "local",
+
     fetch: async (url) => {
       calls.push(url);
       return { ok: true, json: async () => ({ status: "ok", reply: "hi", actions: [] }) };
@@ -115,6 +115,7 @@ const consentCtx = (stored) => {
      const hasAiConsent = () => readStored(AI_CONSENT_KEY, null) === true;
      function setAiConsent(on) { if (on) return writeStored(AI_CONSENT_KEY, true); try { localStorage.removeItem(AI_CONSENT_KEY); } catch {} }
      ${source.match(/const noConsentReply = [\s\S]*?\n  \);/)[0]}
+     ${source.match(/const aiUnavailableReply = [\s\S]*?\n  \);/)[0]}
      async ${pick("askAra")}`,
     ctx,
   );
@@ -136,6 +137,30 @@ test("consent gate: after agreeing the question is sent, and revoking stops it a
   vm.runInContext(`setAiConsent(false)`, ctx);
   await vm.runInContext(`askAra("And then?")`, ctx);
   assert.equal(ctx.calls.length, 1, "no request after consent is withdrawn");
+});
+
+test("AI unavailable: the user is told so honestly, never a canned answer", async () => {
+  for (const failing of [
+    async () => ({ ok: false, status: 503, json: async () => ({ status: "unavailable" }) }),
+    async () => ({ ok: true, json: async () => ({ status: "provider_error" }) }),
+    async () => {
+      throw new Error("offline");
+    },
+  ]) {
+    const ctx = consentCtx({});
+    ctx.fetch = failing;
+    vm.runInContext(`setAiConsent(true)`, ctx);
+    const reply = await vm.runInContext(`askAra("Where to eat?")`, ctx);
+    assert.match(reply, /not available|can’t answer/i);
+    assert.doesNotMatch(reply, /lavash|Matenadaran|Deals/i);
+    assert.equal(await vm.runInContext(`araHistory.length`, ctx), 0, "failed turn not stored");
+  }
+});
+test("old-name leftovers are gone from user-visible text", () => {
+  assert.doesNotMatch(source, /ПЛАН АРЫ/);
+  assert.doesNotMatch(source, /welcome-mark">հ</);
+  const prompt = readFileSync(new URL("../../src/lib/ara.server.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(prompt, /HAIQ takes/);
 });
 
 test("consent is checked in the chat form before anything is shown or sent", () => {

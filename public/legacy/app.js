@@ -3045,7 +3045,7 @@ function renderHaiqToday() {
 </div></section>`;
   const stops = p.stops.slice(0, 4);
   const plan = stops.length
-    ? `<section class="t2-section"><div class="t2-head t2-pad"><div><p class="t2-kicker">${ht("AREV’S PLAN FOR TODAY", "ПЛАН АРЫ НА СЕГОДНЯ")}</p><h2>${ht("Your day", "Ваш день")}</h2></div><button class="text-link" data-screen-target="mapScreen">${ht("Map", "Карта")}</button></div><div class="t2-cards">${stops
+    ? `<section class="t2-section"><div class="t2-head t2-pad"><div><p class="t2-kicker">${ht("AREV’S PLAN FOR TODAY", "ПЛАН АРЕВА НА СЕГОДНЯ")}</p><h2>${ht("Your day", "Ваш день")}</h2></div><button class="text-link" data-screen-target="mapScreen">${ht("Map", "Карта")}</button></div><div class="t2-cards">${stops
         .map(
           (s) =>
             `<button class="t2-card detail-button" data-id="${s.entity.id}"><img src="${entityImage(s.entity)}" ${imageFallbackAttr(s.entity)} alt="" loading="lazy" width="400" height="300"><span class="t2-card-shade"></span><span class="t2-card-copy"><small>${fmtTime(s.arrive)}</small><strong>${escapeHtml(shortName(s.entity))}</strong></span></button>`,
@@ -3199,7 +3199,7 @@ function nearBodyTemplate(id) {
   if (!g || g.pending)
     return g?.pending
       ? `<p class="explore-loading">${ht("Finding where you are…", "Ищем, где вы…")}</p>`
-      : `<article class="near-ask"><span aria-hidden="true">📍</span><h3>${ht("See what’s around you", "Посмотрите, что рядом")}</h3><p>${ht("Cafés, restaurants, bars and sights within a 15-minute walk, nearest first. Your location is sent to our server and Google Places to find them; it is not tied to you, and our server may keep it briefly (up to 6 hours).", "Кафе, рестораны, бары и интересные места в 15 минутах пешком, ближайшие сверху. Чтобы их найти, геопозиция отправляется на наш сервер и в Google Places; она не связана с вами, а сервер может хранить её недолго (до 6 часов).")}</p><button class="tour-btn near-btn" data-near-locate>${ht("Use my location", "Определить, где я")}</button><button class="text-link" data-near-center>${ht("Show central Yerevan instead", "Показать центр Еревана")}</button></article>`;
+      : `<article class="near-ask"><span aria-hidden="true">📍</span><h3>${ht("See what’s around you", "Посмотрите, что рядом")}</h3><p>${ht("Cafés, restaurants, bars and sights within a 15-minute walk, nearest first. Your location is sent to our server and Google Places to find them; it is not tied to you, and our server may keep it briefly (up to 5 minutes).", "Кафе, рестораны, бары и интересные места в 15 минутах пешком, ближайшие сверху. Чтобы их найти, геопозиция отправляется на наш сервер и в Google Places; она не связана с вами, а сервер может хранить её недолго (до 5 минут).")}</p><button class="tour-btn near-btn" data-near-locate>${ht("Use my location", "Определить, где я")}</button><button class="text-link" data-near-center>${ht("Show central Yerevan instead", "Показать центр Еревана")}</button></article>`;
   if (g.error)
     return `<article class="near-ask"><span aria-hidden="true">📍</span><h3>${ht("Location is off", "Геолокация выключена")}</h3><p>${ht("Allow location for Gnanq in your phone settings, or look around central Yerevan.", "Разрешите геолокацию для Gnanq в настройках телефона или посмотрите центр Еревана.")}</p><button class="tour-btn near-btn" data-near-center>${ht("Show central Yerevan", "Показать центр Еревана")}</button><button class="text-link" data-near-locate>${ht("Try again", "Попробовать снова")}</button></article>`;
   const kind = id === "near" ? "all" : id.slice(5);
@@ -3275,7 +3275,7 @@ function explorePlaceTemplate(p, icon = "📍") {
   const photo = p.photo
     ? `<img src="${escapeHtml(apiUrl(p.photo))}" alt="" loading="lazy" width="600" height="450" onerror="this.remove()">`
     : "";
-  return `<article class="explore-place"><div class="explore-photo"><span aria-hidden="true">${icon}</span>${photo}</div><div class="explore-copy"><h3>${escapeHtml(p.name)}</h3><p class="explore-meta">${rating}${open}${hours ? `<span>${escapeHtml(hours)}</span>` : ""}</p>${p.address ? `<p class="explore-address">${escapeHtml(p.address)}</p>` : ""}<div class="explore-links">${p.mapsUrl ? `<a class="text-link" href="${escapeHtml(p.mapsUrl)}" target="_blank" rel="noreferrer">${ht("Directions", "Маршрут")} ↗</a>` : ""}${p.website ? `<a class="text-link" href="${escapeHtml(p.website)}" target="_blank" rel="noreferrer">${ht("Website", "Сайт")} ↗</a>` : ""}</div></div></article>`;
+  return `<article class="explore-place"><div class="explore-photo"><span aria-hidden="true">${icon}</span>${photo}</div><div class="explore-copy"><h3>${escapeHtml(p.name)}</h3><p class="explore-meta">${rating}${open}${hours ? `<span>${escapeHtml(hours)}</span>` : ""}</p>${p.address ? `<p class="explore-address">${escapeHtml(p.address)}</p>` : ""}${photo && p.photoAuthor ? `<p class="photo-credit">${ht("Photo", "Фото")}: ${escapeHtml(p.photoAuthor)} · Google Maps</p>` : ""}<div class="explore-links">${p.mapsUrl ? `<a class="text-link" href="${escapeHtml(p.mapsUrl)}" target="_blank" rel="noreferrer">${ht("Directions", "Маршрут")} · Google Maps ↗</a>` : ""}${p.website ? `<a class="text-link" href="${escapeHtml(p.website)}" target="_blank" rel="noreferrer">${ht("Website", "Сайт")} ↗</a>` : ""}</div></div></article>`;
 }
 function exploreBody(id, key, meta) {
   if (meta[4] === "near") return nearBodyTemplate(id);
@@ -3311,7 +3311,7 @@ function renderExploreSection(sel, id, withGroups) {
     )
     .join(
       "",
-    )}</div><div class="explore-body">${exploreBody(id, key, meta)}</div><p class="mock-note">${ht("Places, ratings and hours from Google. Not paid placements.", "Места, рейтинги и часы — из Google. Не реклама.")}</p>`;
+    )}</div><div class="explore-body">${exploreBody(id, key, meta)}</div><p class="mock-note google-attrib"><strong>Google Maps</strong> · ${ht("Places, ratings, hours and photos from Google. Not paid placements.", "Места, рейтинги, часы и фото — из Google. Не реклама.")}</p>`;
   const chips = root.querySelector(".explore-chips");
   const activeChip = chips?.querySelector(".explore-chip.active");
   if (chips && activeChip) chips.scrollLeft = Math.max(0, activeChip.offsetLeft - 24);
@@ -3472,32 +3472,17 @@ async function askAra(text) {
       return reply;
     }
   } catch {
-    /* fall back to Arev's built-in answers */
+    /* network error or timeout: say so below */
   }
-  return araReply(text);
+  return aiUnavailableReply();
 }
-function araReply(text) {
-  const q = text.toLowerCase();
-  if (/скид|купон|deal|coupon/.test(q))
-    return ht(
-      "Gnanq has no discounts yet. Tours, stays and eSIM can be booked with partners in the Book tab.",
-      "Скидок в Gnanq пока нет. Туры, жильё и eSIM можно забронировать у партнёров во вкладке «Бронь».",
-    );
-  if (/esim|интернет|связ|rate|курс|ларс|border/.test(q))
-    return ht(
-      "Open First day in Armenia for eSIM options, where to check exchange rates, Upper Lars guidance and Yandex Go.",
-      "Откройте «Первый день в Армении»: eSIM, где узнать курс, сведения о Верхнем Ларсе и Yandex Go.",
-    );
-  if (/rain|дожд/.test(q))
-    return ht(
-      "A rainy day is perfect for Matenadaran, a cozy café or Armenian comfort food. Save the mountain views for a clear day!",
-      "Дождливый день идеален для Матенадарана, уютного кафе и армянской кухни. Горные виды оставим на ясный день!",
-    );
-  if (/food|wine|еда|вино|есть|coffee|кофе/.test(q))
-    return ht(
-      "I’d start with fresh lavash, dolma and a good Armenian coffee. Lavash and Mirzoyan Library are lovely picks — find them in Nearby or Deals.",
-      "Начните со свежего лаваша, долмы и армянского кофе. Lavash и библиотека Мирзояна — отличный выбор. Загляните в «Рядом» или «Скидки».",
-    );
+// Honest message when the AI cannot answer: never a canned text presented as Arev's answer.
+const aiUnavailableReply = () =>
+  ht(
+    "Arev’s AI is not available right now, so I can’t answer this. Nothing was made up. Please try again later; Nearby, My Trip and Book work as usual.",
+    "ИИ Арева сейчас недоступен, поэтому я не могу ответить. Ничего придуманного вместо ответа нет. Попробуйте позже; «Рядом», «Моя поездка» и «Бронь» работают как обычно.",
+  );
+function araGreeting() {
   return ht(
     "Barev! I’m Arev. Your route is ready in My Trip, and I’ve picked a few discoveries in Nearby. Ask me about food, rain, day trips or your first day in Armenia.",
     "Барев! Я Арев. Ваш маршрут готов в «Моей поездке», а в «Рядом» есть мои рекомендации. Спросите про еду, дождь, поездки или первый день в Армении.",
@@ -5091,7 +5076,7 @@ document.addEventListener("click", (e) => {
     writeStored("haiq-lang", haiq.lang);
     renderAll();
     $("#chatLog").innerHTML = "";
-    addMessage("assistant", araReply(""));
+    addMessage("assistant", araGreeting());
     return;
   }
   // Place card → day picker
@@ -5360,7 +5345,7 @@ function welcomeHtml() {
       ht("Ask anything about Armenia, any time.", "Спросите что угодно об Армении, в любое время."),
     ],
   ];
-  return `<div class="welcome"><span class="haiq-logo-mark welcome-mark">հ</span><h1>${ht("Barev! This is Gnanq", "Барев! Это Gnanq")}</h1><p class="welcome-lead">${ht("Your pocket guide to Armenia. Free, no registration.", "Ваш карманный гид по Армении. Бесплатно и без регистрации.")}</p><ul class="welcome-list">${rows.map(([i, t, d]) => `<li><span class="welcome-ico">${i}</span><div><strong>${t}</strong><small>${d}</small></div></li>`).join("")}</ul><div class="welcome-lang lang-switch"><button data-lang="en" class="${haiq.lang === "en" ? "active" : ""}">English</button><button data-lang="ru" class="${haiq.lang === "ru" ? "active" : ""}">Русский</button></div><button class="primary-button welcome-go" data-welcome-done>${ht("Start", "Начать")}</button></div>`;
+  return `<div class="welcome"><span class="haiq-logo-mark welcome-mark">Գ</span><h1>${ht("Barev! This is Gnanq", "Барев! Это Gnanq")}</h1><p class="welcome-lead">${ht("Your pocket guide to Armenia. Free, no registration.", "Ваш карманный гид по Армении. Бесплатно и без регистрации.")}</p><ul class="welcome-list">${rows.map(([i, t, d]) => `<li><span class="welcome-ico">${i}</span><div><strong>${t}</strong><small>${d}</small></div></li>`).join("")}</ul><div class="welcome-lang lang-switch"><button data-lang="en" class="${haiq.lang === "en" ? "active" : ""}">English</button><button data-lang="ru" class="${haiq.lang === "ru" ? "active" : ""}">Русский</button></div><button class="primary-button welcome-go" data-welcome-done>${ht("Start", "Начать")}</button></div>`;
 }
 // Three quick questions after the welcome card. Answers stay on the phone ("haiq-prefs").
 const ONB = [
@@ -5465,7 +5450,7 @@ document
 }
 if (!state.plan.length) buildPlan(false);
 persistTrip();
-addMessage("assistant", araReply(""));
+addMessage("assistant", araGreeting());
 installNativeShell();
 initSheetDrag();
 setSheet("half");

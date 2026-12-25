@@ -7220,3 +7220,15 @@ html.wiz-mode #plannerRoot {
   height: 70vh;
   border: 0;
 }
+
+.photo-credit {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted, #6b6258);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.google-attrib strong {
+  font-weight: 600;
+}

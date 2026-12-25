@@ -5,7 +5,7 @@ import { FIELD_MASK, normalizePlaces, type ExplorePlace, type GooglePlace } from
 // Positions are rounded to ~100 m before caching, so one Google call serves everyone on the block.
 
 const NEARBY_URL = "https://places.googleapis.com/v1/places:searchNearby";
-const CACHE_TTL_MS = 1000 * 60 * 60 * 6;
+const CACHE_TTL_MS = 1000 * 60 * 5;
 const RADIUS_M = 1500;
 const MAX_CACHE = 2000;
 

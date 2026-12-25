@@ -208,6 +208,76 @@ test("Routing asks ORS for segments and parses its real GeoJSON shape", async ()
   }
 });
 
+const withOrs = async (handler, run) => {
+  const original = globalThis.fetch;
+  const previous = process.env.ORS_API_KEY;
+  const errors = console.error;
+  process.env.ORS_API_KEY = "test-only-key";
+  globalThis.fetch = handler;
+  const logged = [];
+  console.error = (...a) => logged.push(a.map(String).join(" "));
+  try {
+    return await run(logged);
+  } finally {
+    globalThis.fetch = original;
+    console.error = errors;
+    if (previous) process.env.ORS_API_KEY = previous;
+    else delete process.env.ORS_API_KEY;
+  }
+};
+test("Routing: snapping radius is unlimited so one off-road sight does not fail a day", async () => {
+  let sent;
+  await withOrs(
+    async (_u, o) => {
+      sent = JSON.parse(o.body);
+      return Response.json({}, { status: 500 });
+    },
+    () => routeRequest(req({ ids: ["yerevan-base", "garni-temple"], profile: "foot-walking" })),
+  );
+  assert.deepEqual(sent.radiuses, [-1, -1]);
+});
+test("Routing: provider failures say why (bad key, quota, no road) and never leak the key", async () => {
+  const cases = [
+    [401, {}, "provider_auth"],
+    [403, {}, "provider_auth"],
+    [429, {}, "rate_limited"],
+    [404, { error: { code: 2010, message: "Could not find routable point" } }, "no_route"],
+    [500, {}, "provider_error"],
+  ];
+  for (const [status, payload, reason] of cases) {
+    await withOrs(
+      async () => Response.json(payload, { status }),
+      async (logged) => {
+        const res = await routeRequest(
+          req({
+            ids: ["yerevan-base", "noravank"],
+            profile: "driving-car",
+          }),
+        );
+        assert.equal(res.status, 502);
+        const body = await res.json();
+        assert.equal(body.status, "unavailable");
+        assert.equal(body.reason, reason);
+        assert.ok(!JSON.stringify([body, logged]).includes("test-only-key"));
+      },
+    );
+  }
+});
+test("Routing: a network timeout is a 502 with a reason, not a crash", async () => {
+  await withOrs(
+    async () => {
+      throw new DOMException("timed out", "TimeoutError");
+    },
+    async () => {
+      const res = await routeRequest(
+        req({ ids: ["yerevan-base", "garni-temple"], profile: "driving-car" }),
+      );
+      assert.equal(res.status, 502);
+      assert.equal((await res.json()).reason, "provider_error");
+    },
+  );
+});
+
 const exploreCode = compile(
   await readFile(new URL("../src/lib/explore.server.ts", import.meta.url), "utf8"),
 ).replace("./api-guard.server", guard);
@@ -229,6 +299,22 @@ test("Explore keeps open businesses, removes duplicates and ranks by trusted rat
     ["Loved", "Tiny"],
   );
   assert.equal(places[0].photo, null);
+  assert.equal(places[0].photoAuthor, null);
+});
+
+test("Explore passes the Google photo author through so the app can show it", () => {
+  const [p] = normalizePlaces(
+    [
+      {
+        id: "p",
+        displayName: { text: "Cafe" },
+        photos: [{ name: "places/p/photos/q", authorAttributions: [{ displayName: "Anna K" }] }],
+      },
+    ],
+    "test-key",
+  );
+  assert.equal(p.photoAuthor, "Anna K");
+  assert.ok(p.photo);
 });
 
 test("Near me keeps Google's distance order and only answers inside Armenia", async () => {

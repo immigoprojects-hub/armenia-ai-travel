@@ -2,10 +2,10 @@ import { createHmac } from "node:crypto";
 import { guardRequest } from "./api-guard.server";
 
 // Live places for the "Explore" categories, straight from Google Places.
-// Results are cached for a day per category + language to keep Google costs low.
+// Results are cached for 5 minutes per category + language to keep Google costs low.
 
 const SEARCH_URL = "https://places.googleapis.com/v1/places:searchText";
-const CACHE_TTL_MS = 1000 * 60 * 60 * 24;
+const CACHE_TTL_MS = 1000 * 60 * 5;
 const YEREVAN = { latitude: 40.1811, longitude: 44.5136 };
 const MAX_RESULTS = 12;
 
@@ -63,7 +63,7 @@ export type GooglePlace = {
   businessStatus?: string;
   regularOpeningHours?: { openNow?: boolean; weekdayDescriptions?: string[] };
   currentOpeningHours?: { openNow?: boolean; weekdayDescriptions?: string[] };
-  photos?: { name?: string }[];
+  photos?: { name?: string; authorAttributions?: { displayName?: string }[] }[];
 };
 
 export type ExplorePlace = {
@@ -79,6 +79,8 @@ export type ExplorePlace = {
   mapsUrl: string | null;
   website: string | null;
   photo: string | null;
+  // Google requires the photo author to be shown next to the photo.
+  photoAuthor: string | null;
 };
 
 const globalScope = globalThis as unknown as {
@@ -118,6 +120,9 @@ export function normalizePlaces(
       mapsUrl: p.googleMapsUri || null,
       website: p.websiteUri || null,
       photo: photoUrl(p.photos?.[0]?.name, apiKey),
+      photoAuthor: p.photos?.[0]?.name
+        ? p.photos[0].authorAttributions?.[0]?.displayName?.slice(0, 80) || null
+        : null,
     });
   }
   // Well-reviewed places first; a 5.0 from 3 reviews should not beat a 4.6 from 900.
