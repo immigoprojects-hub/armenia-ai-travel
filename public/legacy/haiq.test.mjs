@@ -210,3 +210,41 @@ test("Near me shows 8 main categories plus More; eSIM and car hire are not categ
   for (const id of ["carrental", "tours", "daytrips"])
     assert.ok(![...ctx.main, ...ctx.more].includes(id), id);
 });
+
+test("Arev greeting does not say the route is ready when the user has no plan", () => {
+  for (const [lang, built] of [
+    ["en", false],
+    ["ru", false],
+    ["en", true],
+    ["ru", true],
+  ]) {
+    const ctx = { state: { userBuilt: built }, haiq: { lang } };
+    vm.runInNewContext(
+      `const ht = (en, ru) => (haiq.lang === "ru" ? ru : en); ${pick("araGreeting")}; out = araGreeting();`,
+      ctx,
+    );
+    const claims = /route is ready|маршрут готов/i.test(ctx.out);
+    assert.equal(claims, built, `${lang} built=${built}: ${ctx.out}`);
+  }
+});
+
+test("consent text says the last chat messages are sent; policy matches", () => {
+  assert.match(source, /last messages of this chat \(up to 8/);
+  assert.match(source, /последние сообщения чата \(до 8/);
+  assert.match(source, /history: araHistory\.slice\(-8\)/);
+  const privacy = readFileSync(new URL("../privacy.html", import.meta.url), "utf8");
+  assert.match(privacy, /last messages of this chat \(up to 8/);
+  assert.match(privacy, /последние сообщения чата \(до 8/);
+  assert.match(privacy, /Last updated: 25 December 2026/);
+  assert.match(privacy, /Обновлено: 25 декабря 2026/);
+});
+
+test("Privacy and Support open in the app language", () => {
+  assert.match(source, /\.html\?lang=\$\{haiq\.lang === "ru" \? "ru" : "en"\}/);
+  for (const page of ["privacy", "support"]) {
+    const html = readFileSync(new URL(`../${page}.html`, import.meta.url), "utf8");
+    assert.match(html, /data-l="en"/);
+    assert.match(html, /data-l="ru"/);
+    assert.match(html, /haiq-lang/);
+  }
+});

@@ -3412,7 +3412,7 @@ function legalLinksHtml() {
 function showLegal(kind) {
   const page = kind === "support" ? "support" : "privacy";
   $("#haiqDetail").innerHTML =
-    `<iframe class="legal-frame" src="/${page}.html" title="${page === "support" ? ht("Support", "Поддержка") : ht("Privacy", "Конфиденциальность")}"></iframe>`;
+    `<iframe class="legal-frame" src="/${page}.html?lang=${haiq.lang === "ru" ? "ru" : "en"}" title="${page === "support" ? ht("Support", "Поддержка") : ht("Privacy", "Конфиденциальность")}"></iframe>`;
   $("#haiqDialog").showModal();
 }
 function renderAraFoot() {
@@ -3429,8 +3429,8 @@ function showAiConsent() {
   const card = document.createElement("div");
   card.className = "ai-consent";
   card.innerHTML = `<h3>${ht("Before Arev answers", "Прежде чем Арев ответит")}</h3><p>${ht(
-    "To answer, Gnanq sends your question, a short summary of your trip plan (places and days) and the opening hours of those places to our server, which passes them to Anthropic, the AI provider. Nothing is sent unless you agree. You can withdraw at any time in this chat.",
-    "Чтобы ответить, Gnanq отправляет на наш сервер ваш вопрос, краткое описание плана поездки (места и дни) и часы работы этих мест; сервер передаёт их Anthropic, провайдеру ИИ. Без вашего согласия ничего не отправляется. Согласие можно отозвать в любой момент в этом чате.",
+    "To answer, Gnanq sends your question, the last messages of this chat (up to 8: your earlier questions and Arev’s replies from this session), a short summary of your trip plan (places and days) and the opening hours and ratings of those places to our server, which passes them to Anthropic, the AI provider. Nothing is sent unless you agree. You can withdraw at any time in this chat.",
+    "Чтобы ответить, Gnanq отправляет на наш сервер ваш вопрос, последние сообщения чата (до 8: ваши прошлые вопросы и ответы Арева в этом сеансе), краткое описание плана поездки (места и дни), а также часы работы и рейтинги этих мест; сервер передаёт их Anthropic, провайдеру ИИ. Без вашего согласия ничего не отправляется. Согласие можно отозвать в любой момент в этом чате.",
   )}</p><p>${legalLinksHtml()}</p><div class="ai-consent-actions"><button class="btn-primary" data-ai-consent="yes">${ht("I agree", "Согласен")}</button><button class="text-link" data-ai-consent="no">${ht("Not now", "Не сейчас")}</button></div>`;
   $("#chatLog").appendChild(card);
   $("#chatLog").scrollTop = $("#chatLog").scrollHeight;
@@ -3470,9 +3470,15 @@ const aiUnavailableReply = () =>
     "ИИ Арева сейчас недоступен, поэтому я не могу ответить. Ничего придуманного вместо ответа нет. Попробуйте позже; «Рядом», «Моя поездка» и «Бронь» работают как обычно.",
   );
 function araGreeting() {
+  // Only claim a route exists when the traveller has built one; the sample plan is not "your route".
+  if (!state.userBuilt)
+    return ht(
+      "Barev! I’m Arev. You don’t have a trip plan yet: build one in My plan, or look around in Nearby. Ask me about food, rain, day trips or your first day in Armenia.",
+      "Барев! Я Арев. Плана поездки у вас пока нет: соберите его во вкладке «Мой план» или загляните в «Рядом». Спросите меня про еду, дождь, поездки или первый день в Армении.",
+    );
   return ht(
-    "Barev! I’m Arev. Your route is ready in My Trip, and I’ve picked a few discoveries in Nearby. Ask me about food, rain, day trips or your first day in Armenia.",
-    "Барев! Я Арев. Ваш маршрут готов в «Моей поездке», а в «Рядом» есть мои рекомендации. Спросите про еду, дождь, поездки или первый день в Армении.",
+    "Barev! I’m Arev. Your route is ready in My plan, and I’ve picked a few discoveries in Nearby. Ask me about food, rain, day trips or your first day in Armenia.",
+    "Барев! Я Арев. Ваш маршрут готов во вкладке «Мой план», а в «Рядом» есть мои рекомендации. Спросите про еду, дождь, поездки или первый день в Армении.",
   );
 }
 const ruWords = {

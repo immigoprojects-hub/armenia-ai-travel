@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-title-en="Gnanq — Privacy Policy" data-title-ru="Gnanq — Политика конфиденциальности">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,19 +9,20 @@ body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,san
 main{max-width:720px;margin:0 auto;padding:32px 20px 56px}
 h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:28px 0 8px}
 .muted{color:#6b6470;font-size:14px}hr{border:0;border-top:1px solid #e4dccf;margin:40px 0}
-a{color:#6E1B2D}ul{padding-left:20px}
+a{color:#6E1B2D}[hidden]{display:none!important}ul{padding-left:20px}
 </style>
 </head>
 <body><main>
+<div data-l="en">
 <h1>Gnanq — Privacy Policy</h1>
-<p class="muted">Last updated: 4 December 2026</p>
+<p class="muted">Last updated: 25 December 2026</p>
 <p>Gnanq is a free travel guide to Armenia. You do not need an account, and we do not ask for your name, email or phone number.</p>
 <h2>What stays on your phone</h2>
 <p>Your trip plan, saved places and language choice are stored only on your device. Deleting the app deletes them.</p>
 <h2>What is sent to our server, and why</h2>
 <ul>
 <li><b>Location</b> — only when you tap “Use my location” in Near me. We send it to our server and to Google Places to look up places around you. We do not link it to you or keep it in any account; our server may hold it briefly (up to 5 minutes) to speed up repeat searches, and it can appear in server request logs.</li>
-<li><b>Questions to Arev</b> — the text you type and a short summary of your trip plan are sent to our server and to Anthropic (Claude) to write the answer, only after you agree in the chat. You can withdraw that agreement at any time in the Arev chat. We do not store your conversations.</li>
+<li><b>Questions to Arev</b> — your question, the last messages of this chat (up to 8: your earlier questions and Arev’s replies from this session), a short summary of your trip plan (place names by day) and the opening hours and ratings of those places are sent to our server and to Anthropic (Claude) to write the answer, only after you agree in the chat. The chat history is kept in the app only while it is open. You can withdraw that agreement at any time in the Arev chat. We do not store your conversations.</li>
 <li><b>Routes</b> — the coordinates of places in your plan are sent to openrouteservice to calculate travel times.</li>
 </ul>
 <h2>Third-party services</h2>
@@ -30,16 +31,17 @@ a{color:#6E1B2D}ul{padding-left:20px}
 <p>No tracking, no advertising profiles, no analytics SDKs, and we never sell data.</p>
 <h2>Contact</h2>
 <p>Questions: <a href="mailto:support@haiqlabs.com">support@haiqlabs.com</a></p>
-<hr>
+</div>
+<div data-l="ru">
 <h1>Gnanq — Политика конфиденциальности</h1>
-<p class="muted">Обновлено: 4 декабря 2026</p>
+<p class="muted">Обновлено: 25 декабря 2026</p>
 <p>Gnanq — бесплатный путеводитель по Армении. Регистрация не нужна, мы не спрашиваем имя, email или телефон.</p>
 <h2>Что хранится только на телефоне</h2>
 <p>План поездки, сохранённые места и выбранный язык хранятся только на вашем устройстве. Если удалить приложение, они удалятся.</p>
 <h2>Что отправляется на наш сервер и зачем</h2>
 <ul>
 <li><b>Геопозиция</b> — только когда вы нажимаете «Определить, где я» во вкладке «Рядом». Мы отправляем её на наш сервер и в Google Places, чтобы найти места рядом. Мы не связываем её с вами и не храним в аккаунте; сервер может держать её недолго (до 5 минут) для повторных поисков, и она может попасть в журналы запросов сервера.</li>
-<li><b>Вопросы Ареву</b> — ваш текст и краткое описание плана поездки отправляются на наш сервер и в Anthropic (Claude), чтобы составить ответ, только после вашего согласия в чате. Согласие можно отозвать в любой момент в чате с Аревом. Мы не храним переписку.</li>
+<li><b>Вопросы Ареву</b> — ваш вопрос, последние сообщения чата (до 8: ваши прошлые вопросы и ответы Арева в этом сеансе), краткое описание плана поездки (названия мест по дням) и часы работы и рейтинги этих мест отправляются на наш сервер и в Anthropic (Claude), чтобы составить ответ, только после вашего согласия в чате. История чата хранится в приложении только пока оно открыто. Согласие можно отозвать в любой момент в чате с Аревом. Мы не храним переписку.</li>
 <li><b>Маршруты</b> — координаты мест из плана отправляются в openrouteservice, чтобы посчитать время в пути.</li>
 </ul>
 <h2>Сторонние сервисы</h2>
@@ -48,5 +50,15 @@ a{color:#6E1B2D}ul{padding-left:20px}
 <p>Никакого отслеживания, рекламных профилей и систем аналитики. Мы никогда не продаём данные.</p>
 <h2>Связь</h2>
 <p>Вопросы: <a href="mailto:support@haiqlabs.com">support@haiqlabs.com</a></p>
-</main></body>
+</div>
+</main>
+<script>
+(function(){var l=null,m=/[?&]lang=(ru|en)\b/.exec(location.search);if(m)l=m[1];
+if(!l){try{var s=JSON.parse(localStorage.getItem("haiq-lang"));if(s==="ru"||s==="en")l=s;}catch(e){}}
+if(!l)l=/^(ru|hy|uk|be|kk)/i.test(navigator.language||"")?"ru":"en";
+document.documentElement.lang=l;
+document.querySelectorAll("[data-l]").forEach(function(n){n.hidden=n.getAttribute("data-l")!==l;});
+var t=document.documentElement.getAttribute(l==="ru"?"data-title-ru":"data-title-en");if(t)document.title=t;})();
+</script>
+</body>
 </html>
