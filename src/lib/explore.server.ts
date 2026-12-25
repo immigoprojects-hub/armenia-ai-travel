@@ -17,7 +17,7 @@ export const EXPLORE_CATEGORIES: Record<string, string[]> = {
   clubs: ["night club Yerevan"],
   quests: ["escape room quest Yerevan"],
   spa: ["spa massage Yerevan"],
-  money: ["VTB Bank Armenia ATM Yerevan", "currency exchange Yerevan"],
+  money: ["ATM Yerevan", "VTB Bank Armenia ATM Yerevan", "currency exchange office Yerevan"],
   hookah: ["hookah lounge Yerevan"],
   karaoke: ["karaoke bar Yerevan"],
   museums: ["museum Yerevan"],
@@ -36,6 +36,19 @@ export const EXPLORE_CATEGORIES: Record<string, string[]> = {
   carrental: ["car rental Yerevan"],
 };
 
+// Money & ATMs must return cash machines, banks and exchange offices, never supermarkets.
+const MONEY_TYPES = new Set(["atm", "bank", "finance", "currency_exchange"]);
+const SHOP_TYPES = new Set(["supermarket", "grocery_store", "convenience_store", "store"]);
+const MONEY_NAME = /exchange|currency|обмен|валют|փոխանակ|դրամ|atm|банкомат|bank|банк|բանկ/i;
+export function isMoneyPlace(p: GooglePlace): boolean {
+  if (p.types?.some((t) => MONEY_TYPES.has(t))) return true;
+  if (p.types?.some((t) => SHOP_TYPES.has(t))) return false;
+  return MONEY_NAME.test(p.displayName?.text || "");
+}
+const CATEGORY_FILTERS: Record<string, (p: GooglePlace) => boolean> = { money: isMoneyPlace };
+// Google place type sent with a query to narrow a text search (one type per query).
+const QUERY_TYPES: Record<string, string> = { "ATM Yerevan": "atm" };
+
 export const FIELD_MASK = [
   "places.id",
   "places.displayName",
@@ -49,6 +62,7 @@ export const FIELD_MASK = [
   "places.currentOpeningHours",
   "places.businessStatus",
   "places.photos",
+  "places.types",
 ].join(",");
 
 export type GooglePlace = {
@@ -61,6 +75,7 @@ export type GooglePlace = {
   googleMapsUri?: string;
   websiteUri?: string;
   businessStatus?: string;
+  types?: string[];
   regularOpeningHours?: { openNow?: boolean; weekdayDescriptions?: string[] };
   currentOpeningHours?: { openNow?: boolean; weekdayDescriptions?: string[] };
   photos?: { name?: string; authorAttributions?: { displayName?: string }[] }[];
@@ -131,6 +146,7 @@ export function normalizePlaces(
 }
 
 async function search(query: string, lang: string, apiKey: string): Promise<GooglePlace[]> {
+  const includedType = QUERY_TYPES[query];
   const response = await fetch(SEARCH_URL, {
     method: "POST",
     headers: {
@@ -143,6 +159,7 @@ async function search(query: string, lang: string, apiKey: string): Promise<Goog
       languageCode: lang,
       regionCode: "AM",
       pageSize: 10,
+      ...(includedType ? { includedType, strictTypeFiltering: true } : {}),
       locationBias: { circle: { center: YEREVAN, radius: 15000 } },
     }),
     signal: AbortSignal.timeout(12000),
@@ -173,7 +190,9 @@ export async function exploreRequest(request: Request): Promise<Response> {
     return Response.json({ status: "ok", category, places: hit.places });
 
   try {
-    const results = (await Promise.all(queries.map((q) => search(q, lang, apiKey)))).flat();
+    const found = (await Promise.all(queries.map((q) => search(q, lang, apiKey)))).flat();
+    const filter = CATEGORY_FILTERS[category];
+    const results = filter ? found.filter(filter) : found;
     const places = normalizePlaces(results, apiKey);
     cache.set(key, { at: Date.now(), places });
     return Response.json({ status: "ok", category, places });

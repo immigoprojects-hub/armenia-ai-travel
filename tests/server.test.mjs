@@ -281,7 +281,18 @@ test("Routing: a network timeout is a 502 with a reason, not a crash", async () 
 const exploreCode = compile(
   await readFile(new URL("../src/lib/explore.server.ts", import.meta.url), "utf8"),
 ).replace("./api-guard.server", guard);
-const { normalizePlaces } = await import(uri(exploreCode));
+const { normalizePlaces, isMoneyPlace, EXPLORE_CATEGORIES } = await import(uri(exploreCode));
+
+test("Money & ATMs keeps ATMs, banks and exchange offices, drops supermarkets", () => {
+  const p = (name, types) => ({ id: name, displayName: { text: name }, types });
+  assert.equal(isMoneyPlace(p("Ameriabank ATM", ["atm", "finance"])), true);
+  assert.equal(isMoneyPlace(p("Ameriabank", ["bank", "finance"])), true);
+  assert.equal(isMoneyPlace(p("Exchange Point", ["point_of_interest"])), true);
+  assert.equal(isMoneyPlace(p("Обмен валют", undefined)), true);
+  assert.equal(isMoneyPlace(p("SAS Supermarket", ["supermarket", "store"])), false);
+  assert.equal(isMoneyPlace(p("Carrefour", ["grocery_store"])), false);
+  assert.ok(EXPLORE_CATEGORIES.money.some((q) => /ATM/.test(q)));
+});
 
 test("Explore keeps open businesses, removes duplicates and ranks by trusted rating", () => {
   const places = normalizePlaces(

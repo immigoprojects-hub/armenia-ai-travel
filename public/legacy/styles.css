@@ -3691,7 +3691,7 @@ main {
 }
 .t2-tools {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   margin: 18px -4px 0;
 }
@@ -7231,4 +7231,17 @@ html.wiz-mode #plannerRoot {
 }
 .google-attrib strong {
   font-weight: 600;
+}
+
+/* Book tab: tours + stays; Near me: second chip row behind «More» */
+.bk-sub {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.tour-row .bk-btns {
+  margin-top: 8px;
+}
+.explore-chips-more {
+  margin-top: 6px;
 }

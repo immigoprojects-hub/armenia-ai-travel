@@ -178,3 +178,35 @@ test("the Near me text no longer claims the location stays on the phone", () => 
   assert.ok(!source.includes("stays on your phone"));
   assert.ok(source.includes("sent to our server and Google Places"));
 });
+
+test("bottom bar has 4 tabs and Tours is merged into Book", () => {
+  const shell = readFileSync(new URL("../../src/legacy/app-shell.html", import.meta.url), "utf8");
+  assert.equal((shell.match(/class="nav-item/g) || []).length, 4);
+  assert.ok(!shell.includes("toursScreen"));
+  assert.ok(!source.includes("toursScreen"));
+});
+
+test("six tours each link to their own partner pages, not the city front page", () => {
+  const block = source.slice(
+    source.indexOf("const TOUR_ROUTES"),
+    source.indexOf("function tourPhoto"),
+  );
+  const urls = [
+    ...block.matchAll(/"(https:\/\/(?:www\.getyourguide\.com|experience\.tripster\.ru)[^"]+)"/g),
+  ].map((m) => m[1]);
+  assert.equal(urls.length, 12);
+  assert.equal(new Set(urls).size, 12);
+  for (const u of urls) assert.ok(!/\/(?:yerevan-l1406|Yerevan)\/$/.test(u), u);
+});
+
+test("Near me shows 8 main categories plus More; eSIM and car hire are not categories", () => {
+  const ctx = {};
+  vm.runInNewContext(
+    `${source.slice(source.indexOf("const EXPLORE = ["), source.indexOf("const groupOf"))}; main = MAIN_EXPLORE.map(c => c[0]); more = MORE_EXPLORE.map(c => c[0]);`,
+    ctx,
+  );
+  assert.ok(ctx.main.length >= 6 && ctx.main.length <= 8, String(ctx.main.length));
+  assert.ok(ctx.main.includes("money"));
+  for (const id of ["carrental", "tours", "daytrips"])
+    assert.ok(![...ctx.main, ...ctx.more].includes(id), id);
+});
