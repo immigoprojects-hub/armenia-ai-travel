@@ -7245,3 +7245,102 @@ html.wiz-mode #plannerRoot {
 .explore-chips-more {
   margin-top: 6px;
 }
+
+/* Gnanq 2b: readable captions (min 13px) and tap targets (min 44x44) on Today and the
+   bottom bar; no floating button over plan content. */
+.t2-tools > *,
+.t2-tools small,
+.t2-kicker,
+.t2-deal-top small,
+.t2-deal-note,
+.t2-card-copy small,
+.t2-deal2-img b,
+.t2-deal2-copy small,
+.t2-deal2-copy em,
+.t2-deal2-price s,
+.t2-events small,
+.t2-loc,
+.prototype-note,
+.legal-links,
+.weather-line,
+.nav-item,
+.text-link,
+.first-day-card small,
+.first-day-card em,
+.header-ara,
+.lang-switch button {
+  font-size: 13px;
+}
+.t2-tools > * {
+  min-width: 44px;
+  min-height: 44px;
+}
+.text-link,
+.header-ara,
+.lang-switch button,
+.t2-events a,
+.nav-item {
+  min-height: 44px;
+  min-width: 44px;
+}
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+}
+.t2-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin: 22px 0 0;
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--wine-soft);
+}
+.t2-cta h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.t2-cta p {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+.t2-cta .lux-cta {
+  max-width: none;
+  min-height: 58px;
+}
+.lp-head-btns {
+  align-items: center;
+}
+.lp-ara {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #e0565b, #8e2b8a);
+  color: #fff;
+  font: 800 15px var(--font);
+}
+/* keep the last card clear of the bottom bar on the plan */
+#tripRoot {
+  padding-bottom: calc(var(--nav-h) + var(--safe-b) + 24px);
+}
+.lp-head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lp-head .pp-h1 {
+  white-space: normal;
+}
