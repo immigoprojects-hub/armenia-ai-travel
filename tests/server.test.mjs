@@ -264,19 +264,18 @@ const araCode = compile(
   .replace("./api-guard.server", guard);
 const { toActions } = await import(uri(araCode));
 
-test("Ara tool calls become validated app actions", () => {
+test("Ara tool calls become validated app actions (no coupon action exists)", () => {
   const known = armeniaEntities[0].id;
   const actions = toActions([
     { type: "text", text: "Done" },
     { type: "tool_use", name: "add_to_plan", input: { place_id: known, day: 2 } },
     { type: "tool_use", name: "add_to_plan", input: { place_id: "invented-place" } },
     { type: "tool_use", name: "show_on_map", input: { place_id: known } },
+    { type: "tool_use", name: "open_coupon", input: { coupon_id: "lavash", place_id: known } },
     { type: "tool_use", name: "open_coupon", input: { coupon_id: "free-money" } },
-    { type: "tool_use", name: "open_coupon", input: { coupon_id: "lavash" } },
   ]);
   assert.deepEqual(actions, [
     { type: "add_to_plan", placeId: known, day: 2 },
     { type: "show_on_map", placeId: known },
-    { type: "open_coupon", couponId: "lavash" },
   ]);
 });

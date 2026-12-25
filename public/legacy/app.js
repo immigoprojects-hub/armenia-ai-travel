@@ -2609,7 +2609,38 @@ document.addEventListener("click", (event) => {
   const nav = q(".nav-item");
   if (nav) return openScreen(nav.dataset.screen);
 
-  if (q("[data-open-concierge]")) return $("#conciergeDialog").showModal();
+  if (q("[data-open-concierge]")) {
+    renderAraFoot();
+    return $("#conciergeDialog").showModal();
+  }
+
+  const legal = q("[data-legal]");
+  if (legal) return showLegal(legal.dataset.legal);
+
+  const consent = q("[data-ai-consent]");
+  if (consent) {
+    const choice = consent.dataset.aiConsent;
+    if (choice === "yes") {
+      setAiConsent(true);
+      $("#chatLog").querySelector(".ai-consent")?.remove();
+      renderAraFoot();
+      if ($("#chatInput").value.trim()) $("#chatForm").requestSubmit();
+    } else if (choice === "no") {
+      $("#chatLog").querySelector(".ai-consent")?.remove();
+      addMessage("assistant", noConsentReply());
+    } else {
+      setAiConsent(false);
+      renderAraFoot();
+      addMessage(
+        "assistant",
+        ht(
+          "Done. Arev will ask again before sending anything.",
+          "Готово. Прежде чем что-то отправить, Арев спросит снова.",
+        ),
+      );
+    }
+    return;
+  }
 
   const screenTarget = q("[data-screen-target]");
   if (screenTarget) {
@@ -2876,6 +2907,7 @@ $("#chatForm").addEventListener("submit", (event) => {
   const input = $("#chatInput");
   const text = input.value.trim();
   if (!text) return;
+  if (!hasAiConsent()) return showAiConsent();
   addMessage("user", text);
   input.value = "";
   document.querySelector(".ara-chat-head").classList.add("talking");
@@ -2925,89 +2957,10 @@ async function loadGooglePlacesEnrichment() {
 }
 
 /* Gnanq — mock-only presentation layer. Original routing algorithms retained. */
-const haiq = { lang: "en", wallet: [], filter: "all", geo: null, nearOpen: false };
+const haiq = { lang: "en", geo: null, nearOpen: false };
 const ht = (en, ru) => (haiq.lang === "ru" ? ru : en);
 const araSrc = () =>
   document.documentElement.dataset.araImage || document.querySelector(".ara-float img")?.src;
-// Placeholder photos until partners send their own; each partner gets a distinct image.
-const PHOTOS = {
-  lavash: "/assets/lavash.jpg",
-  coffee: "/assets/courtyard.jpg",
-  wine: "/assets/khor-virap-ararat.jpg",
-  tour: "/assets/republic-square-yerevan.jpg",
-  "mirzoyan-library": "/assets/courtyard.jpg",
-  "republic-square": "/assets/republic-square-yerevan.jpg",
-  "lavash-restaurant": "/assets/lavash.jpg",
-};
-const photoFor = (id) => PHOTOS[id] || "/assets/garni-temple-hero.jpg";
-const coupons = [
-  {
-    id: "lavash",
-    bill: 8000,
-    terms: [
-      ["Mon–Thu 12–17", "Пн–Чт 12–17"],
-      ["Food only", "Только кухня"],
-      ["1 per person", "1 на человека"],
-    ],
-    partner: "Lavash",
-    off: 20,
-    until: "2026-12-31",
-    distance: "350 m",
-    category: "food",
-    entity: "lavash-restaurant",
-    title: ["A taste of Armenia", "Армения на вкус"],
-    desc: ["Traditional flavors, a little less.", "Традиционные вкусы по приятной цене."],
-  },
-  {
-    id: "coffee",
-    bill: 2500,
-    terms: [
-      ["Before 12:00", "До 12:00"],
-      ["Coffee & pastry", "Кофе и выпечка"],
-    ],
-    partner: "Mirzoyan Library",
-    off: 15,
-    until: "2026-12-15",
-    distance: "600 m",
-    category: "food",
-    entity: "mirzoyan-library",
-    title: ["Coffee in the courtyard", "Кофе во дворике"],
-    desc: ["Slow mornings, good coffee.", "Неспешное утро и хороший кофе."],
-  },
-  {
-    id: "wine",
-    bill: 9000,
-    terms: [
-      ["Tasting set", "Дегустационный сет"],
-      ["Sun–Thu", "Вс–Чт"],
-      ["18+", "18+"],
-    ],
-    partner: "In Vino",
-    off: 10,
-    until: "2026-11-30",
-    distance: "1.2 km",
-    category: "food",
-    entity: "in-vino",
-    title: ["Discover Armenian wine", "Откройте армянское вино"],
-    desc: ["A glass of something local.", "Бокал местного вина."],
-  },
-  {
-    id: "tour",
-    bill: 15000,
-    terms: [
-      ["Book a day ahead", "Бронь за день"],
-      ["Group tour", "Групповой тур"],
-    ],
-    partner: "Yerevan Walks",
-    off: 25,
-    until: "2026-12-31",
-    distance: "800 m",
-    category: "experiences",
-    entity: "republic-square",
-    title: ["See the city differently", "Город с новой стороны"],
-    desc: ["An afternoon of hidden stories.", "Прогулка по тайным историям города."],
-  },
-];
 // Live weather for Yerevan from Open-Meteo (free, no key). Until it loads, or if it
 // fails, Arev greets without numbers instead of showing made-up weather.
 const WEATHER_CODES = [
@@ -3066,11 +3019,6 @@ function greetingText() {
   if (h < 18) return ht("Good afternoon", "Добрый день");
   return ht("Good evening", "Добрый вечер");
 }
-// One sample partner offer per day, rotating, so Today always shows a single clear deal.
-function dealOfDay() {
-  const day = Math.floor(Date.now() / 86400000);
-  return coupons[day % coupons.length];
-}
 const TOOL_ICONS = {
   money: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
   sim: '<path d="M7 3h7l4 4v14H7V3Z"/><path d="M10 13h5v4h-5z"/>',
@@ -3108,6 +3056,7 @@ function renderHaiqToday() {
 <header class="t2-top"><p class="t2-loc">${ICON.pin} ${ht("Yerevan", "Ереван")}<span id="t2Weather">${weatherShort()}</span></p><h1>${greetingText()}</h1></header>
 ${tools}${events}${plan}
 <p class="prototype-note">${ht("Places & hours from Google", "Места и часы — из Google")}</p>
+<p class="legal-links">${legalLinksHtml()}</p>
 <button class="t2-ask" data-open-concierge><img src="${araSrc()}" alt="" width="64" height="64"><span>${ht("Ask Arev…", "Спросить Арева…")}</span><i aria-hidden="true">↑</i></button>
 </div>`;
 }
@@ -3250,7 +3199,7 @@ function nearBodyTemplate(id) {
   if (!g || g.pending)
     return g?.pending
       ? `<p class="explore-loading">${ht("Finding where you are…", "Ищем, где вы…")}</p>`
-      : `<article class="near-ask"><span aria-hidden="true">📍</span><h3>${ht("See what’s around you", "Посмотрите, что рядом")}</h3><p>${ht("Cafés, restaurants, bars and sights within a 15-minute walk, nearest first. Your location stays on your phone and is used only for this search.", "Кафе, рестораны, бары и интересные места в 15 минутах пешком, ближайшие сверху. Геолокация используется только для этого поиска.")}</p><button class="tour-btn near-btn" data-near-locate>${ht("Use my location", "Определить, где я")}</button><button class="text-link" data-near-center>${ht("Show central Yerevan instead", "Показать центр Еревана")}</button></article>`;
+      : `<article class="near-ask"><span aria-hidden="true">📍</span><h3>${ht("See what’s around you", "Посмотрите, что рядом")}</h3><p>${ht("Cafés, restaurants, bars and sights within a 15-minute walk, nearest first. Your location is sent to our server and Google Places to find them; it is not tied to you, and our server may keep it briefly (up to 6 hours).", "Кафе, рестораны, бары и интересные места в 15 минутах пешком, ближайшие сверху. Чтобы их найти, геопозиция отправляется на наш сервер и в Google Places; она не связана с вами, а сервер может хранить её недолго (до 6 часов).")}</p><button class="tour-btn near-btn" data-near-locate>${ht("Use my location", "Определить, где я")}</button><button class="text-link" data-near-center>${ht("Show central Yerevan instead", "Показать центр Еревана")}</button></article>`;
   if (g.error)
     return `<article class="near-ask"><span aria-hidden="true">📍</span><h3>${ht("Location is off", "Геолокация выключена")}</h3><p>${ht("Allow location for Gnanq in your phone settings, or look around central Yerevan.", "Разрешите геолокацию для Gnanq в настройках телефона или посмотрите центр Еревана.")}</p><button class="tour-btn near-btn" data-near-center>${ht("Show central Yerevan", "Показать центр Еревана")}</button><button class="text-link" data-near-locate>${ht("Try again", "Попробовать снова")}</button></article>`;
   const kind = id === "near" ? "all" : id.slice(5);
@@ -3390,81 +3339,6 @@ async function loadExplore(id) {
   exploreCache[key] = body;
   setTimeout(() => delete exploreCache[key], 60000);
 }
-function dealPhoto(c) {
-  return photoFor(c.id);
-}
-function dealStoriesTemplate() {
-  return `<section class="deal-stories"><div class="haiq-section-head"><h2>${ht("Local little perks", "Местные бонусы")}</h2><button class="text-link" data-screen-target="dealsScreen">${ht("All deals", "Все скидки")} ↗</button></div><div class="story-row">${coupons.map((c) => `<button class="deal-circle" data-deal-story="${c.id}" aria-label="${c.partner} −${c.off}%"><span class="story-ring"><img src="${dealPhoto(c)}" alt="${c.partner}" width="100" height="100"><b>−${c.off}%</b></span><span class="story-partner">${c.partner}</span></button>`).join("")}</div></section>`;
-}
-function showDealStory(id) {
-  const c = coupons.find((c) => c.id === id);
-  if (!c) return;
-  const index = coupons.indexOf(c);
-  $("#dealStoryBody").innerHTML =
-    `<img class="story-cover" src="${dealPhoto(c)}" alt="${c.partner}"><div class="story-shade"></div><div class="story-header"><div class="story-progress">${coupons.map((_, i) => `<span class="${i <= index ? "seen" : ""}"></span>`).join("")}</div><div class="story-partner-head"><img src="${dealPhoto(c)}" alt="" width="40" height="40"><span><strong>${c.partner}</strong><small>${ht("Local offer ·", "Местная скидка ·")} ${ht(c.distance, c.distance.replace("km", "км").replace("m", "м"))}</small></span></div></div><button class="story-prev" data-story-step="-1" data-story-index="${index}" aria-label="${ht("Previous deal", "Предыдущая скидка")}">‹</button><button class="story-next" data-story-step="1" data-story-index="${index}" aria-label="${ht("Next deal", "Следующая скидка")}">›</button><div class="story-copy"><span class="story-off">−${c.off}%</span><h2>${c.title[haiq.lang === "ru" ? 1 : 0]}</h2><p>${c.desc[haiq.lang === "ru" ? 1 : 0]}</p><small>${ht("Valid until", "До")} ${c.until}</small><button class="btn-primary" data-story-coupon="${id}">${ht("Get coupon", "Получить купон")} ↗</button><p class="story-disclaimer">${ht("Sample offer · not redeemable", "Пример предложения · не действует")}</p></div>`;
-  if (!$("#dealStoryDialog").open) $("#dealStoryDialog").showModal();
-}
-const fmtAmd = (n) =>
-  `${Math.round(n)
-    .toLocaleString("ru-RU")
-    .replace(/\u00a0/g, " ")} ֏`;
-const couponSave = (c) => Math.round(((c.bill || 0) * c.off) / 100 / 100) * 100;
-function daysLeft(until) {
-  const ms = new Date(`${until}T23:59:59`).getTime() - Date.now();
-  return Math.max(0, Math.ceil(ms / 86400000));
-}
-function couponEndsLabel(c) {
-  const d = daysLeft(c.until);
-  if (d <= 14)
-    return `<b class="coupon-ends soon">${ht(`Ends in ${d} ${d === 1 ? "day" : "days"}`, `Осталось ${d} дн.`)}</b>`;
-  return `<b class="coupon-ends">${ht("Until", "До")} ${c.until.slice(8, 10)}.${c.until.slice(5, 7)}</b>`;
-}
-function couponTermsTemplate(c) {
-  return `<ul class="coupon-terms">${(c.terms || []).map((t) => `<li>${ht(t[0], t[1])}</li>`).join("")}</ul>`;
-}
-function renderHaiqDeals() {
-  const list = coupons.filter((c) => haiq.filter === "all" || c.category === haiq.filter);
-  const count = (id) => coupons.filter((c) => id === "all" || c.category === id).length;
-  const walletSave = haiq.wallet.reduce((sum, id) => {
-    const c = coupons.find((x) => x.id === id);
-    return sum + (c ? couponSave(c) : 0);
-  }, 0);
-  $("#dealsRoot").innerHTML =
-    `<header class="screen-head"><p class="eyebrow">${ht("LOCAL PERKS", "МЕСТНЫЕ БОНУСЫ")}</p><h1 class="display-sm">${ht("Good places. Better prices.", "Хорошие места. Лучшие цены.")}</h1><p class="mock-note">${ht("Sample partner offers · not redeemable", "Примеры предложений · не для оплаты")}</p></header><div class="savings-bar"><img src="${araSrc()}" alt="" width="44" height="44"><span><small>${ht("Possible savings in your wallet", "Экономия в вашем кошельке")}</small><strong>${fmtAmd(walletSave)}</strong></span><button class="text-link" data-wallet-open>${ht("Wallet", "Кошелёк")} (${haiq.wallet.length}) ↗</button></div><div class="seg-scroll">${[
-      ["all", "All", "Все"],
-      ["food", "Food & drink", "Еда и напитки"],
-      ["experiences", "Experiences", "Впечатления"],
-    ]
-      .map(
-        ([id, en, ru]) =>
-          `<button class="seg-chip ${haiq.filter === id ? "active" : ""}" data-deal-filter="${id}">${ht(en, ru)} <span class="chip-count">${count(id)}</span></button>`,
-      )
-      .join(
-        "",
-      )}</div><div class="coupon-grid">${list.map((c) => `<article class="coupon-card"><div class="coupon-media"><img src="${dealPhoto(c)}" alt="${c.partner}" width="1200" height="800" loading="lazy"><span class="coupon-discount">−${c.off}%</span>${couponEndsLabel(c)}</div><div class="coupon-copy"><p class="eyebrow">${c.partner} · ${ht(c.distance, c.distance.replace("km", "км").replace("m", "м"))}</p><h2>${c.title[haiq.lang === "ru" ? 1 : 0]}</h2><p class="coupon-price"><s>${fmtAmd(c.bill)}</s> <b>${fmtAmd(c.bill - couponSave(c))}</b> <span class="coupon-save">${ht("Save", "Экономия")} ${fmtAmd(couponSave(c))}</span></p><p class="coupon-price-note">${ht("Typical bill per person", "Средний чек на человека")}</p>${couponTermsTemplate(c)}<p class="coupon-trust">${ht("Free · no prepayment · show the QR", "Бесплатно · без предоплаты · покажите QR")}</p><div class="coupon-foot"><button class="btn-primary" data-coupon="${c.id}">${haiq.wallet.includes(c.id) ? ht("Show QR", "Показать QR") : ht("Get coupon", "Получить купон")} ↗</button></div></div></article>`).join("")}</div>`;
-}
-function walletTemplate() {
-  return `<section class="wallet-section"><div class="haiq-section-head"><h2>${ht("Your wallet", "Ваш кошелёк")} <span>${haiq.wallet.length}</span></h2><button class="text-link" data-screen-target="dealsScreen">${ht("Find deals", "Найти скидки")} ↗</button></div>${
-    haiq.wallet.length
-      ? `<div class="wallet-grid">${haiq.wallet
-          .map((id) => {
-            const c = coupons.find((c) => c.id === id);
-            return `<button class="wallet-card" data-coupon="${id}"><img src="/assets/coupons/${id}.png" alt="Sample QR code" width="128" height="128"><span><strong>${c.partner}</strong><b>${c.off}% ${ht("off", "скидка")}</b><small>${ht("Sample · until", "Пример · до")} ${c.until}</small></span>${ICON.chevron}</button>`;
-          })
-          .join("")}</div>`
-      : `<div class="wallet-empty">${ICON.bookmark}<p>${ht("Your little perks belong here.", "Ваши приятные бонусы будут здесь.")}<small>${ht("No coupons saved yet", "Пока нет сохранённых купонов")}</small></p><button class="text-link" data-screen-target="dealsScreen">${ht("Explore deals", "Смотреть скидки")} ↗</button></div>`
-  }</section>`;
-}
-function showCoupon(id) {
-  const c = coupons.find((c) => c.id === id);
-  if (!c) return;
-  if (!haiq.wallet.includes(id)) haiq.wallet.push(id);
-  renderMyTrip();
-  renderDeals();
-  $("#haiqDetail").innerHTML =
-    `<div class="coupon-modal"><p class="eyebrow">Gnanq · ${ht("SAMPLE COUPON", "ПРИМЕР КУПОНА")}</p><h2>${c.partner}</h2><strong class="coupon-big">${c.off}% ${ht("off", "скидка")}</strong><p class="coupon-modal-save">${ht("Save about", "Экономия около")} ${fmtAmd(couponSave(c))}</p>${couponTermsTemplate(c)}<img class="qr-image" src="/assets/coupons/${id}.png" alt="Sample ${c.partner} coupon QR" width="256" height="256"><p>${ht("Saved to your wallet", "Сохранено в вашем кошельке")} ✓</p><small>${ht("Valid until", "До")} ${c.until} · ${c.distance}</small><p class="mock-note">${ht("Demo QR · cannot be redeemed. Partners and discounts are illustrative.", "Демо QR · не действует. Партнёры и скидки приведены для примера.")}</p><button class="btn-primary" data-wallet-open>${ht("Open my wallet", "Открыть кошелёк")} ↗</button></div>`;
-  $("#haiqDialog").showModal();
-}
 function showFirstDay() {
   $("#haiqDetail").innerHTML =
     `<div class="guide-content"><p class="eyebrow">${ht("BAREV, ARMENIA", "БАРЕВ, АРМЕНИЯ")}</p><h2 class="display-sm">${ht("First day in Armenia", "Первый день в Армении")}</h2><p class="mock-note">${ht("Check live details before you travel", "Проверяйте актуальные сведения перед поездкой")}</p><div class="guide-list"><article><span>◉</span><div><h3>eSIM</h3><p>${ht("Compare Armenia data plans and check your phone’s eSIM compatibility.", "Сравните тарифы для Армении и проверьте поддержку eSIM на телефоне.")}</p><a class="text-link" href="https://www.airalo.com/armenia-esim" target="_blank" rel="noreferrer">Airalo ↗</a></div></article><article><span>֏</span><div><h3>${ht("Exchange rate today", "Курс драма сегодня")}</h3><p>${ht("Compare banks and exchange offices in Yerevan.", "Сравните банки и обменники Еревана.")}</p><a class="text-link" href="https://rate.am/" target="_blank" rel="noreferrer">rate.am ↗</a></div></article><article><span>${ICON.car}</span><div><h3>${ht("Upper Lars border", "Граница Верхний Ларс")}</h3><p>${ht("Gnanq doesn’t show live border status. Weather and queues change quickly; check official updates before departure.", "Gnanq не показывает текущий статус границы. Погода и очереди быстро меняются — проверяйте официальные сведения перед выездом.")}</p><a class="text-link" href="https://www.rs.ge/" target="_blank" rel="noreferrer">${ht("Georgia Revenue Service", "Служба доходов Грузии")} ↗</a></div></article><article><span>${ICON.nav}</span><div><h3>Yandex Go</h3><p>${ht("A ride from the airport or around Yerevan. Confirm your fare in the app.", "Поездка из аэропорта или по Еревану. Проверяйте стоимость в приложении.")}</p><a class="text-link" href="https://go.yandex/" target="_blank" rel="noreferrer">${ht("Open Yandex Go", "Открыть Yandex Go")} ↗</a></div></article><article><span>բ</span><div><h3>${ht("A few useful words", "Полезные слова")}</h3><dl class="phrases"><div><dt>Barev · Բարև</dt><dd>${ht("Hello", "Здравствуйте")}</dd></div><div><dt>Shnorhakalutyun · Շնորհակալություն</dt><dd>${ht("Thank you", "Спасибо")}</dd></div><div><dt>Inch arje? · Ի՞նչ արժե</dt><dd>${ht("How much?", "Сколько стоит?")}</dd></div><div><dt>Ayo / Voch · Այո / Ոչ</dt><dd>${ht("Yes / No", "Да / Нет")}</dd></div></dl></div></article></div></div>`;
@@ -3505,13 +3379,6 @@ function livePlacesSummary() {
 function runAraActions(actions) {
   const done = [];
   for (const action of Array.isArray(actions) ? actions : []) {
-    if (action?.type === "open_coupon") {
-      if (!coupons.some((c) => c.id === action.couponId)) continue;
-      $("#conciergeDialog")?.close();
-      showCoupon(action.couponId);
-      done.push("coupon");
-      continue;
-    }
     const entity = getEntityById(action?.placeId);
     if (!entity) continue;
     if (action.type === "add_to_plan") {
@@ -3536,7 +3403,53 @@ function runAraActions(actions) {
   }
   return done;
 }
+/* ---------- AI consent: nothing leaves the device for Arev until the user agrees ---------- */
+const AI_CONSENT_KEY = "gnanq-ai-consent-v1";
+const hasAiConsent = () => readStored(AI_CONSENT_KEY, null) === true;
+function setAiConsent(on) {
+  if (on) return writeStored(AI_CONSENT_KEY, true);
+  try {
+    localStorage.removeItem(AI_CONSENT_KEY);
+  } catch {
+    /* storage unavailable: consent was never saved either */
+  }
+}
+const noConsentReply = () =>
+  ht(
+    "Without your permission Arev can’t answer. You can allow it any time and ask again.",
+    "Без вашего разрешения Арев не может ответить. Вы можете разрешить это в любой момент и спросить снова.",
+  );
+function legalLinksHtml() {
+  return `<button class="text-link" data-legal="privacy">${ht("Privacy", "Конфиденциальность")}</button> · <button class="text-link" data-legal="support">${ht("Support", "Поддержка")}</button>`;
+}
+function showLegal(kind) {
+  const page = kind === "support" ? "support" : "privacy";
+  $("#haiqDetail").innerHTML =
+    `<iframe class="legal-frame" src="/${page}.html" title="${page === "support" ? ht("Support", "Поддержка") : ht("Privacy", "Конфиденциальность")}"></iframe>`;
+  $("#haiqDialog").showModal();
+}
+function renderAraFoot() {
+  const el = $("#araFoot");
+  if (!el) return;
+  el.innerHTML = `<p class="ara-foot-links">${legalLinksHtml()}${
+    hasAiConsent()
+      ? ` · <button class="text-link" data-ai-consent="revoke">${ht("Stop sharing questions with AI", "Не отправлять вопросы ИИ")}</button>`
+      : ""
+  }</p>`;
+}
+function showAiConsent() {
+  $("#chatLog").querySelector(".ai-consent")?.remove();
+  const card = document.createElement("div");
+  card.className = "ai-consent";
+  card.innerHTML = `<h3>${ht("Before Arev answers", "Прежде чем Арев ответит")}</h3><p>${ht(
+    "To answer, Gnanq sends your question, a short summary of your trip plan (places and days) and the opening hours of those places to our server, which passes them to Anthropic, the AI provider. Nothing is sent unless you agree. You can withdraw at any time in this chat.",
+    "Чтобы ответить, Gnanq отправляет на наш сервер ваш вопрос, краткое описание плана поездки (места и дни) и часы работы этих мест; сервер передаёт их Anthropic, провайдеру ИИ. Без вашего согласия ничего не отправляется. Согласие можно отозвать в любой момент в этом чате.",
+  )}</p><p>${legalLinksHtml()}</p><div class="ai-consent-actions"><button class="btn-primary" data-ai-consent="yes">${ht("I agree", "Согласен")}</button><button class="text-link" data-ai-consent="no">${ht("Not now", "Не сейчас")}</button></div>`;
+  $("#chatLog").appendChild(card);
+  $("#chatLog").scrollTop = $("#chatLog").scrollHeight;
+}
 async function askAra(text) {
+  if (!hasAiConsent()) return noConsentReply();
   try {
     const res = await fetch(apiUrl("/api/public/ara-chat"), {
       method: "POST",
@@ -3596,7 +3509,6 @@ const ruWords = {
   "My Trip": "Моя поездка",
   "My plan": "Мой план",
   Map: "Карта",
-  Deals: "Скидки",
   Book: "Бронь",
   Explore: "Обзор",
   "Near me": "Рядом",
@@ -3845,9 +3757,6 @@ function dayNumber(i) {
   const date = new Date(tripStart());
   date.setUTCDate(date.getUTCDate() + i);
   return date.getUTCDate();
-}
-function couponForEntity(id) {
-  return coupons.find((c) => c.entity === id && c.category !== "experiences");
 }
 function planHeroChips(n) {
   const chips = [];
@@ -4174,6 +4083,7 @@ const ARA_PLAN_QS = () => [
   ht("How do I get to Garni?", "Как добраться до Гарни?"),
 ];
 function openAraFromPlan() {
+  renderAraFoot();
   $("#conciergeDialog").showModal();
   const log = $("#chatLog");
   if (log && !log.querySelector(".lp-ara-qs"))
@@ -5084,7 +4994,7 @@ function renderHaiqBook() {
         true,
       ),
     ) +
-    `</div><p class="mock-note">${ht("Gnanq takes no payment. Prices, payment and cancellation are on the partner site.", "Gnanq не принимает оплату. Цены, оплата и отмена — на сайте партнёра.")}</p>`;
+    `</div><p class="mock-note">${ht("Gnanq takes no payment. Prices, payment and cancellation are on the partner site.", "Gnanq не принимает оплату. Цены, оплата и отмена — на сайте партнёра.")}</p><p class="legal-links">${legalLinksHtml()}</p>`;
   localizeHaiq();
 }
 renderDeals = renderHaiqBook;
@@ -5370,28 +5280,6 @@ document.addEventListener("click", (e) => {
   if (b.hasAttribute("data-wiz-back")) {
     if (!haiq.wiz) return openScreen(state.plan.length ? "tripScreen" : "homeScreen");
     return wizGo(haiq.wiz - 1);
-  }
-  if (b.dataset.dealStory) return showDealStory(b.dataset.dealStory);
-  if (b.dataset.storyStep) {
-    const index =
-      (Number(b.dataset.storyIndex) + Number(b.dataset.storyStep) + coupons.length) %
-      coupons.length;
-    return showDealStory(coupons[index].id);
-  }
-  if (b.dataset.storyCoupon) {
-    $("#dealStoryDialog").close();
-    return showCoupon(b.dataset.storyCoupon);
-  }
-  if (b.dataset.coupon) return showCoupon(b.dataset.coupon);
-  if (b.hasAttribute("data-deal-filter")) {
-    haiq.filter = b.dataset.dealFilter;
-    renderDeals();
-    return;
-  }
-  if (b.hasAttribute("data-wallet-open")) {
-    $("#haiqDialog").close();
-    openScreen("tripScreen");
-    return;
   }
   if (b.hasAttribute("data-first-day")) return showFirstDay();
   if (b.dataset.exploreGo) {

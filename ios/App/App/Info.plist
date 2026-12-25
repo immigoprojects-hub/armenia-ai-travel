@@ -23,7 +23,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Gnanq uses your location to show places near you and where you are on today's route. It is not stored.</string>
+	<string>Gnanq uses your location to show places near you and where you are on today's route. It is sent to our server and Google Places to find them, and may be kept there briefly.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

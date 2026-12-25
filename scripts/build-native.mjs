@@ -38,6 +38,16 @@ if (baseCss.length !== 1) throw new Error(`Expected one base stylesheet, found $
 if (existsSync(path.join(staticDir, "favicon.ico")))
   await cp(path.join(staticDir, "favicon.ico"), path.join(outDir, "favicon.ico"));
 
+// Privacy Policy and Support pages: linked from inside the app (App Store 5.1.1), so they
+// must ship in the bundle and open without a network.
+for (const page of ["privacy.html", "support.html"]) {
+  const from = [path.join(staticDir, page), path.join(root, "public", page)].find((f) =>
+    existsSync(f),
+  );
+  if (!from) throw new Error(`Missing ${page} in .vercel/output/static and public/`);
+  await cp(from, path.join(outDir, page));
+}
+
 const appShell = await readFile(path.join(root, "src/legacy/app-shell.html"), "utf8");
 
 // Mirrors the <head> the TanStack shell renders (src/routes/__root.tsx + index.tsx).

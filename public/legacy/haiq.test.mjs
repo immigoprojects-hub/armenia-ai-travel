@@ -5,27 +5,6 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("./app.js", import.meta.url), "utf8");
 
-test("coupon issuance saves one QR per coupon in the wallet", () => {
-  const code = source.slice(
-    source.indexOf("function showCoupon(id)"),
-    source.indexOf("function showFirstDay()"),
-  );
-  const dialog = { innerHTML: "", showModal() {} };
-  const context = {
-    coupons: [{ id: "lavash", partner: "Lavash", off: 20, until: "2026-12-31", distance: "350 m" }],
-    haiq: { wallet: [] },
-    renderMyTrip() {},
-    renderDeals() {},
-    fmtAmd: (n) => `${n} AMD`,
-    couponSave: () => 1600,
-    couponTermsTemplate: () => "",
-    $: () => dialog,
-    ht: (x) => x,
-  };
-  vm.runInNewContext(`${code}; showCoupon('lavash'); showCoupon('lavash');`, context);
-  assert.deepEqual(context.haiq.wallet, ["lavash"]);
-});
-
 const pick = (name) =>
   source.match(new RegExp(`function ${name}\\(.*\\) \\{[\\s\\S]*?\\n\\}`))?.[0];
 
@@ -56,10 +35,9 @@ test("today's hours line maps Google's Monday-first list to the current weekday"
   assert.equal(ctx.c, "");
 });
 
-test("Ara actions only run for known places and coupons", () => {
+test("Ara actions only run for known places; open_coupon is ignored", () => {
   const calls = [];
   const ctx = {
-    coupons: [{ id: "lavash" }],
     state: { plan: [{ stops: [] }, { stops: ["garni-temple"] }] },
     $: () => ({ close: () => calls.push("close") }),
     getEntityById: (id) =>
@@ -91,21 +69,83 @@ test("Ara actions only run for known places and coupons", () => {
     "close",
     "screen:mapScreen",
     "stop:garni-temple:1",
-    "close",
-    "coupon:lavash",
   ]);
-  assert.deepEqual([...ctx.done], ["add", "add", "map", "coupon"]);
+  assert.deepEqual([...ctx.done], ["add", "add", "map"]);
 });
 
-test("coupon savings round to 100 dram and ending soon shows in red", () => {
-  const save = source.match(/const couponSave = .*;/)?.[0];
-  const days = pick("daysLeft");
-  const ctx = {};
-  vm.runInNewContext(
-    `${save}; ${days}; a = couponSave({ bill: 8000, off: 20 }); b = couponSave({ bill: 2500, off: 15 }); c = daysLeft(new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10));`,
+test("app ships no demo coupon or wallet code", () => {
+  for (const word of ["showCoupon", "couponSave", "walletTemplate", "dealStory", "open_coupon", "haiq.wallet"])
+    assert.ok(!source.includes(word), `${word} must be gone`);
+});
+
+const consentCtx = (stored) => {
+  const calls = [];
+  const store = { ...stored };
+  const ctx = {
+    calls,
+    store,
+    haiq: { lang: "en" },
+    ht: (en) => en,
+    araHistory: [],
+    readStored: (k, f) => (k in store ? store[k] : f),
+    writeStored: (k, v) => (store[k] = v),
+    localStorage: { removeItem: (k) => delete store[k] },
+    apiUrl: (u) => u,
+    tripSummary: () => "Day 1: cascade",
+    livePlacesSummary: () => "",
+    AbortSignal: { timeout: () => undefined },
+    setTimeout: () => {},
+    runAraActions: () => {},
+    araReply: () => "local",
+    fetch: async (url) => {
+      calls.push(url);
+      return { ok: true, json: async () => ({ status: "ok", reply: "hi", actions: [] }) };
+    },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(
+    `const AI_CONSENT_KEY = "gnanq-ai-consent-v1";
+     const hasAiConsent = () => readStored(AI_CONSENT_KEY, null) === true;
+     function setAiConsent(on) { if (on) return writeStored(AI_CONSENT_KEY, true); try { localStorage.removeItem(AI_CONSENT_KEY); } catch {} }
+     ${source.match(/const noConsentReply = [\s\S]*?\n  \);/)[0]}
+     async ${pick("askAra")}`,
     ctx,
   );
-  assert.equal(ctx.a, 1600);
-  assert.equal(ctx.b, 400);
-  assert.ok(ctx.c >= 3 && ctx.c <= 4);
+  return ctx;
+};
+
+test("consent gate: no network request is made before the user agrees", async () => {
+  const ctx = consentCtx({});
+  const reply = await vm.runInContext(`askAra("Where to eat?")`, ctx);
+  assert.deepEqual(ctx.calls, []);
+  assert.match(reply, /permission|can’t answer/i);
+});
+
+test("consent gate: after agreeing the question is sent, and revoking stops it again", async () => {
+  const ctx = consentCtx({});
+  vm.runInContext(`setAiConsent(true)`, ctx);
+  assert.equal(await vm.runInContext(`askAra("Where to eat?")`, ctx), "hi");
+  assert.equal(ctx.calls.length, 1);
+  vm.runInContext(`setAiConsent(false)`, ctx);
+  await vm.runInContext(`askAra("And then?")`, ctx);
+  assert.equal(ctx.calls.length, 1, "no request after consent is withdrawn");
+});
+
+test("consent is checked in the chat form before anything is shown or sent", () => {
+  assert.match(
+    source,
+    /if \(!text\) return;\s*if \(!hasAiConsent\(\)\) return showAiConsent\(\);/,
+  );
+});
+
+test("Privacy and Support links exist in the app, and the native build copies both pages", () => {
+  assert.match(source, /data-legal="privacy"/);
+  assert.match(source, /data-legal="support"/);
+  const build = readFileSync(new URL("../../scripts/build-native.mjs", import.meta.url), "utf8");
+  assert.match(build, /"privacy\.html", "support\.html"/);
+});
+
+test("the Near me text no longer claims the location stays on the phone", () => {
+  assert.ok(!source.includes("stays on your phone"));
+  assert.ok(source.includes("sent to our server and Google Places"));
 });

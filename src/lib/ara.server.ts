@@ -5,15 +5,13 @@ const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const DEFAULT_MODEL = "claude-haiku-5-5";
 const MAX_HISTORY = 8;
 const MAX_TEXT = 600;
-const COUPON_IDS = ["lavash", "coffee", "wine", "tour"] as const;
 
 type Turn = { role: "user" | "assistant"; text: string };
 type Entity = { id: string; name: string; category?: string; cityRegion?: string };
 export type AraAction =
   | { type: "add_to_plan"; placeId: string; day?: number }
   | { type: "show_on_map"; placeId: string }
-  | { type: "open_place"; placeId: string }
-  | { type: "open_coupon"; couponId: string };
+  | { type: "open_place"; placeId: string };
 
 const entities = armeniaEntities as Entity[];
 const placeIds = new Set(entities.map((e) => e.id));
@@ -94,12 +92,6 @@ export function toActions(content: ContentBlock[]): AraAction[] {
     if (block.type !== "tool_use") continue;
     const input = block.input ?? {};
     const placeId = typeof input["place_id"] === "string" ? input["place_id"] : "";
-    if (block.name === "open_coupon") {
-      const couponId = String(input["coupon_id"] ?? "");
-      if ((COUPON_IDS as readonly string[]).includes(couponId))
-        actions.push({ type: "open_coupon", couponId });
-      continue;
-    }
     if (!placeIds.has(placeId)) continue;
     if (block.name === "add_to_plan") {
       const day = Number(input["day"]);
