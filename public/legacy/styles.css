@@ -7467,9 +7467,61 @@ html.wiz-mode #plannerRoot {
   min-width: 44px;
 }
 .bw-back {
+  width: auto;
+  height: auto;
+  min-width: 44px;
+  min-height: 44px;
+  white-space: nowrap;
+  border-radius: 22px;
+}
+/* catalog back button is just "‹": keep it a 44x44 circle */
+.ct .bw-back {
   width: 44px;
   height: 44px;
+  padding: 0 0 3px;
+  justify-content: center;
 }
 .ai-consent-actions {
   flex-wrap: wrap;
+}
+
+/* c-18: small fixes after SB-40 */
+/* map-expand button: centre the glyph (global button rule has text-align:left) */
+.lp-map-btn {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  text-align: center;
+  line-height: 1;
+}
+/* Near me / Book: keep 6-8px between header controls and the bottom line */
+@media (max-width: 700px) {
+  body[data-screen="exploreScreen"] .haiq-header,
+  body[data-screen="dealsScreen"] .haiq-header {
+    height: 68px;
+    padding-bottom: 7px;
+    box-sizing: border-box;
+  }
+}
+/* tap targets >= 44px */
+.bw-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+.pp-new {
+  display: flex;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+}
+.lp-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+}
+.lp-move a {
+  min-height: 44px;
 }
