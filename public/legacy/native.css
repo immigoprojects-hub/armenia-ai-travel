@@ -69,7 +69,7 @@ html.native-app .haiq-header {
   height: calc(78px + var(--safe-t));
 }
 html.native-app body:not([data-screen="homeScreen"]) .haiq-header {
-  height: calc(56px + var(--safe-t));
+  height: calc(68px + var(--safe-t));
 }
 html.native-app .screen-pad {
   padding-top: 20px;
