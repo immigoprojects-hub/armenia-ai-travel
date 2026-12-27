@@ -376,3 +376,36 @@ test("Ara tool calls become validated app actions (no coupon action exists)", ()
     { type: "show_on_map", placeId: known },
   ]);
 });
+
+test("app has no upload.wikimedia.org URLs and its local photos exist and are small", async () => {
+  const { readdir, stat } = await import("node:fs/promises");
+  const walk = async (dir) => {
+    const out = [];
+    for (const e of await readdir(dir, { withFileTypes: true })) {
+      const p = new URL(e.name + (e.isDirectory() ? "/" : ""), dir);
+      if (e.isDirectory()) out.push(...(await walk(p)));
+      else out.push(p);
+    }
+    return out;
+  };
+  for (const f of await walk(new URL("../public/", import.meta.url))) {
+    if (/\.(jpe?g|png)$/i.test(f.pathname)) continue;
+    if (/\/vendor\//.test(f.pathname)) continue;
+    assert.ok(!(await readFile(f, "utf8")).includes("upload.wikimedia.org"), f.pathname);
+  }
+  for (const n of [
+    "sevanavank",
+    "dilijan",
+    "tatev-monastery",
+    "echmiadzin-cathedral",
+    "garni-temple",
+  ]) {
+    const s = await stat(new URL(`../public/assets/${n}.jpg`, import.meta.url));
+    assert.ok(s.size <= 250 * 1024, n);
+  }
+  for (const e of armeniaEntities) {
+    if (/^\.?\/assets\//.test(e.image || "")) {
+      await stat(new URL(`../public${e.image.replace(/^\./, "")}`, import.meta.url));
+    }
+  }
+});

@@ -60,7 +60,7 @@ export const armeniaEntities = [
     cityRegion: "Kotayk",
     shortDescription:
       "Armenia's iconic pagan-era temple, usually paired with Geghard and Symphony of Stones.",
-    image: "./assets/garni-temple-hero.jpg",
+    image: "/assets/garni-temple.jpg",
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1124, lng: 44.7306 },
@@ -131,8 +131,7 @@ export const armeniaEntities = [
     cityRegion: "Gegharkunik",
     shortDescription:
       "High-altitude lake views with Sevanavank monastery and fish restaurants nearby.",
-    image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Lake_Sevan_with_Sevanavank.jpg/900px-Lake_Sevan_with_Sevanavank.jpg",
+    image: "/assets/sevanavank.jpg",
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.5649, lng: 45.0104 },
@@ -150,8 +149,7 @@ export const armeniaEntities = [
     cityRegion: "Tavush",
     shortDescription:
       "Forest trails, monasteries, fresh air, and one of Armenia's best soft-nature escapes.",
-    image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/Dilijan_National_Park.jpg/900px-Dilijan_National_Park.jpg",
+    image: "/assets/dilijan.jpg",
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.7406, lng: 44.8636 },
@@ -169,8 +167,7 @@ export const armeniaEntities = [
     cityRegion: "Syunik",
     shortDescription:
       "Major southern Armenia monastery reached by mountain road or the Wings of Tatev cableway.",
-    image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Tatev_Monastery_from_a_distance.jpg/900px-Tatev_Monastery_from_a_distance.jpg",
+    image: "/assets/tatev-monastery.jpg",
     rating: null,
     reviewCount: null,
     coordinates: { lat: 39.3793, lng: 46.2506 },

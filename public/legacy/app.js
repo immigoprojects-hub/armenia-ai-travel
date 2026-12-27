@@ -3147,7 +3147,7 @@ const TOUR_ROUTES = [
     "https://experience.tripster.ru/experience/Yerevan/70139-krylya-tateva/",
   ],
   [
-    "https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Etchmiadzin_cathedral.jpg/600px-Etchmiadzin_cathedral.jpg",
+    "/assets/echmiadzin-cathedral.jpg",
     ["Echmiadzin & Zvartnots", "Эчмиадзин и Звартноц"],
     ["~4 h · UNESCO sites", "~4 ч · объекты ЮНЕСКО"],
     "https://www.getyourguide.com/yerevan-l1406/from-yerevan-echmiadzin-cathedrla-and-zvartnots-temple-t602550/",
