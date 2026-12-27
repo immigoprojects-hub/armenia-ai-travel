@@ -16,6 +16,7 @@ import { Route as ApiPublicNearbyRouteImport } from './routes/api/public/nearby'
 import { Route as ApiPublicPlacePhotoRouteImport } from './routes/api/public/place-photo'
 import { Route as ApiPublicPlacesEnrichmentRouteImport } from './routes/api/public/places-enrichment'
 import { Route as ApiPublicRoadRouteRouteImport } from './routes/api/public/road-route'
+import { Route as ApiPublicToursRouteImport } from './routes/api/public/tours'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -53,6 +54,11 @@ const ApiPublicRoadRouteRoute = ApiPublicRoadRouteRouteImport.update({
   path: '/api/public/road-route',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicToursRoute = ApiPublicToursRouteImport.update({
+  id: '/api/public/tours',
+  path: '/api/public/tours',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -62,6 +68,7 @@ export interface FileRoutesByFullPath {
   '/api/public/place-photo': typeof ApiPublicPlacePhotoRoute
   '/api/public/places-enrichment': typeof ApiPublicPlacesEnrichmentRoute
   '/api/public/road-route': typeof ApiPublicRoadRouteRoute
+  '/api/public/tours': typeof ApiPublicToursRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -71,6 +78,7 @@ export interface FileRoutesByTo {
   '/api/public/place-photo': typeof ApiPublicPlacePhotoRoute
   '/api/public/places-enrichment': typeof ApiPublicPlacesEnrichmentRoute
   '/api/public/road-route': typeof ApiPublicRoadRouteRoute
+  '/api/public/tours': typeof ApiPublicToursRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -81,6 +89,7 @@ export interface FileRoutesById {
   '/api/public/place-photo': typeof ApiPublicPlacePhotoRoute
   '/api/public/places-enrichment': typeof ApiPublicPlacesEnrichmentRoute
   '/api/public/road-route': typeof ApiPublicRoadRouteRoute
+  '/api/public/tours': typeof ApiPublicToursRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -92,6 +101,7 @@ export interface FileRouteTypes {
     | '/api/public/place-photo'
     | '/api/public/places-enrichment'
     | '/api/public/road-route'
+    | '/api/public/tours'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -101,6 +111,7 @@ export interface FileRouteTypes {
     | '/api/public/place-photo'
     | '/api/public/places-enrichment'
     | '/api/public/road-route'
+    | '/api/public/tours'
   id:
     | '__root__'
     | '/'
@@ -110,6 +121,7 @@ export interface FileRouteTypes {
     | '/api/public/place-photo'
     | '/api/public/places-enrichment'
     | '/api/public/road-route'
+    | '/api/public/tours'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -120,6 +132,7 @@ export interface RootRouteChildren {
   ApiPublicPlacePhotoRoute: typeof ApiPublicPlacePhotoRoute
   ApiPublicPlacesEnrichmentRoute: typeof ApiPublicPlacesEnrichmentRoute
   ApiPublicRoadRouteRoute: typeof ApiPublicRoadRouteRoute
+  ApiPublicToursRoute: typeof ApiPublicToursRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -173,6 +186,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicRoadRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/tours': {
+      id: '/api/public/tours'
+      path: '/api/public/tours'
+      fullPath: '/api/public/tours'
+      preLoaderRoute: typeof ApiPublicToursRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -184,6 +204,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicPlacePhotoRoute: ApiPublicPlacePhotoRoute,
   ApiPublicPlacesEnrichmentRoute: ApiPublicPlacesEnrichmentRoute,
   ApiPublicRoadRouteRoute: ApiPublicRoadRouteRoute,
+  ApiPublicToursRoute: ApiPublicToursRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

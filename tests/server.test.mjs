@@ -409,3 +409,96 @@ test("app has no upload.wikimedia.org URLs and its local photos exist and are sm
     }
   }
 });
+
+const toursCode = compile(
+  await readFile(new URL("../src/lib/tours.server.ts", import.meta.url), "utf8"),
+).replace("./api-guard.server", guard);
+const { toursRequest, normalizeTours } = await import(uri(toursCode));
+const toursReq = () => new Request("https://example.com/api/public/tours");
+const fakeViator = {
+  products: [
+    {
+      productCode: "123P1",
+      title: "Garni & Geghard",
+      images: [
+        {
+          isCover: true,
+          variants: [
+            { width: 200, url: "https://media.viator.com/s.jpg" },
+            { width: 674, url: "https://media.viator.com/m.jpg" },
+          ],
+        },
+      ],
+      reviews: { totalReviews: 785, combinedAverageRating: 4.8 },
+      pricing: { currency: "USD", summary: { fromPrice: 24 } },
+      duration: { fixedDurationInMinutes: 360 },
+      productUrl: "https://www.viator.com/tours/Yerevan/x/d1-123P1?pid=P1&mcid=42&medium=api",
+    },
+    { productCode: "bad", title: "Bad link", productUrl: "https://evil.example/x" },
+  ],
+};
+
+test("Tours: no key → unavailable, no upstream call", async () => {
+  delete process.env.VIATOR_API_KEY;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = () => assert.fail("must not call Viator without a key");
+  try {
+    assert.deepEqual(await (await toursRequest(toursReq())).json(), { unavailable: true });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("Tours: upstream error or throw → unavailable, key not leaked", async () => {
+  process.env.VIATOR_API_KEY = "secret-key-xyz";
+  process.env.VIATOR_DESTINATION_ID = "1";
+  const realFetch = globalThis.fetch;
+  const realErr = console.error;
+  console.error = () => {};
+  try {
+    globalThis.fetch = async () => new Response("no", { status: 500 });
+    let body = await (await toursRequest(toursReq())).text();
+    assert.equal(body, '{"unavailable":true}');
+    globalThis.fetch = async () => {
+      throw new Error("down");
+    };
+    body = await (await toursRequest(toursReq())).text();
+    assert.equal(body, '{"unavailable":true}');
+    assert.ok(!body.includes("secret-key-xyz"));
+  } finally {
+    globalThis.fetch = realFetch;
+    console.error = realErr;
+  }
+});
+
+test("Tours: fake Viator answer → normalised tours, cached, key sent only upstream", async () => {
+  process.env.VIATOR_API_KEY = "secret-key-xyz";
+  process.env.VIATOR_DESTINATION_ID = "2";
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  let sentKey;
+  globalThis.fetch = async (_url, init) => {
+    calls++;
+    sentKey = init.headers["exp-api-key"];
+    return Response.json(fakeViator);
+  };
+  try {
+    const text = await (await toursRequest(toursReq())).text();
+    assert.ok(!text.includes("secret-key-xyz"));
+    const { tours } = JSON.parse(text);
+    assert.equal(tours.length, 1);
+    assert.equal(tours[0].photo, "https://media.viator.com/m.jpg");
+    assert.equal(tours[0].rating, 4.8);
+    assert.equal(tours[0].reviews, 785);
+    assert.equal(tours[0].priceFrom, 24);
+    assert.equal(tours[0].durationMinutes, 360);
+    assert.equal(tours[0].productUrl, fakeViator.products[0].productUrl);
+    assert.equal(tours[0].partner, true);
+    await toursRequest(toursReq());
+    assert.equal(calls, 1);
+    assert.equal(sentKey, "secret-key-xyz");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  assert.deepEqual(normalizeTours({}), []);
+});
