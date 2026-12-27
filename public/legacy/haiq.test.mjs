@@ -279,3 +279,44 @@ test("Book buttons never wrap", () => {
   const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
   assert.match(css, /\.bk-btn,\s*\.tour-alt \{\s*white-space: nowrap;/);
 });
+
+test("Near me row: compact content, whole row is a Google Maps link, Google photo credit stays", () => {
+  const run = (p) => {
+    const ctx = {
+      p,
+      ht: (en) => en,
+      fmtDist: () => "10 m",
+      todayHoursText: () => "12:00-23:00",
+      escapeHtml: (x) => String(x),
+      apiUrl: (x) => x,
+    };
+    vm.runInNewContext(`${pick("nearRowHtml")}; out = nearRowHtml(p);`, ctx);
+    return ctx.out;
+  };
+  const base = {
+    name: "Cafe",
+    km: 0.01,
+    rating: 4.4,
+    reviews: 207,
+    openNow: true,
+    hours: [],
+    mapsUrl: "https://maps.example/x",
+  };
+  const html = run({
+    ...base,
+    photo: "/p.jpg",
+    photoAuthor: "Ann",
+    website: "https://site.example",
+    address: "Street 1",
+  });
+  assert.match(html, /^<a class="near-row" href="https:\/\/maps\.example\/x"/);
+  assert.equal((html.match(/<a /g) || []).length, 1);
+  assert.match(html, /<h3>Cafe<\/h3>/);
+  assert.match(html, /10 m · ~1 min · ★ 4\.4 \(207\)/);
+  assert.match(html, /Open<\/b> · 12:00-23:00/);
+  assert.match(html, /Photo: Ann · Google Maps/);
+  assert.doesNotMatch(html, /site\.example|Street 1|Website/);
+  assert.doesNotMatch(run({ ...base, photo: "", photoAuthor: "Ann" }), /photo-credit/);
+  const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
+  assert.match(css, /\.near-row \{[^}]*grid-template-columns: minmax\(0, 1fr\) 72px/);
+});

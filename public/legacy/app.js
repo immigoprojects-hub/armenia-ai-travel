@@ -3240,14 +3240,7 @@ function nearBodyTemplate(id) {
     );
   return (
     head +
-    `<div class="explore-list">${list
-      .map((p) =>
-        explorePlaceTemplate(p, icon).replace(
-          '<div class="explore-copy">',
-          `<div class="explore-copy"><p class="near-dist"><b>${fmtDist(p.km)}</b> · 🚶 ${ht(`~${Math.max(1, Math.round((p.km / 4.5) * 60))} min`, `~${Math.max(1, Math.round((p.km / 4.5) * 60))} мин`)}</p>`,
-        ),
-      )
-      .join("")}</div>`
+    `<div class="explore-list near-list">${list.map((p) => nearRowHtml(p, icon)).join("")}</div>`
   );
 }
 async function loadNear(kind, key, g) {
@@ -3272,6 +3265,34 @@ function moneyTipTemplate() {
 function todayHoursText(hours) {
   if (!Array.isArray(hours) || hours.length !== 7) return "";
   return String(hours[(new Date().getDay() + 6) % 7] || "").replace(/^[^:]+:\s*/, "");
+}
+function nearRowHtml(p, icon = "📍") {
+  const mins = Math.max(1, Math.round((p.km / 4.5) * 60));
+  const dist = `${fmtDist(p.km)} · ${ht(`~${mins} min`, `~${mins} мин`)}`;
+  const rating =
+    p.rating && (p.reviews || 0) >= 10 ? ` · ★ ${p.rating.toFixed(1)} (${p.reviews})` : "";
+  const hours = todayHoursText(p.hours);
+  const state =
+    p.openNow === true
+      ? `<b class="open">${ht("Open", "Открыто")}</b>`
+      : p.openNow === false
+        ? `<b class="closed">${ht("Closed", "Закрыто")}</b>`
+        : "";
+  const status =
+    state || hours
+      ? `<p class="near-open">${state}${state && hours ? " · " : ""}${escapeHtml(hours)}</p>`
+      : "";
+  const photo = p.photo
+    ? `<img src="${escapeHtml(apiUrl(p.photo))}" alt="" loading="lazy" width="72" height="72" onerror="this.remove()">`
+    : "";
+  const credit =
+    photo && p.photoAuthor
+      ? `<p class="photo-credit">${ht("Photo", "Фото")}: ${escapeHtml(p.photoAuthor)} · Google Maps</p>`
+      : "";
+  const inner = `<div class="near-text"><h3>${escapeHtml(p.name)}</h3><p class="near-meta">${dist}${rating}</p>${status}${credit}</div><div class="explore-photo"><span aria-hidden="true">${icon}</span>${photo}</div>`;
+  return p.mapsUrl
+    ? `<a class="near-row" href="${escapeHtml(p.mapsUrl)}" target="_blank" rel="noreferrer">${inner}</a>`
+    : `<div class="near-row">${inner}</div>`;
 }
 function explorePlaceTemplate(p, icon = "📍") {
   const open =

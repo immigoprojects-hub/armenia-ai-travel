@@ -7635,3 +7635,49 @@ html.wiz-mode #plannerRoot {
   color: #6e1b2d;
   text-decoration: underline;
 }
+
+/* Gnanq 7 (Near me): compact rows, ~100px, 72px photo on the right, hairline between rows */
+.near-list {
+  gap: 0;
+}
+.near-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px;
+  gap: 12px;
+  align-items: center;
+  min-height: 100px;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+}
+.near-row .explore-photo {
+  width: 72px;
+  height: 72px;
+}
+.near-text h3 {
+  margin: 0 0 4px;
+  font: 700 16px/1.3 var(--font);
+}
+.near-text p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.near-text .open {
+  color: var(--ok);
+  font-weight: 600;
+}
+.near-text .closed {
+  color: var(--warn);
+  font-weight: 600;
+}
+.near-text .photo-credit {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
