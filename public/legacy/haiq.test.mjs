@@ -5,6 +5,8 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("./app.js", import.meta.url), "utf8");
 
+const pickConst = (name) =>
+  source.match(new RegExp(`const ${name} = [\\s\\S]*?\\n\\];|const ${name} = \\[[^\\n]*\\];`))?.[0];
 const pick = (name) =>
   source.match(new RegExp(`function ${name}\\(.*\\) \\{[\\s\\S]*?\\n\\}`))?.[0];
 
@@ -249,7 +251,7 @@ test("Privacy and Support open in the app language", () => {
   }
 });
 
-test("Book tour row has exactly one main button: Tripster in RU, GetYourGuide in EN", () => {
+test("Book tour card is ONE link: Tripster in RU, GetYourGuide in EN; no buttons, prices or ratings", () => {
   const t = [
     "id",
     ["Tour", "Тур"],
@@ -259,25 +261,56 @@ test("Book tour row has exactly one main button: Tripster in RU, GetYourGuide in
   ];
   const run = (ru) => {
     const ctx = { t, ru, tourPhoto: () => "<img>", escapeHtml: (x) => x };
-    vm.runInNewContext(`${pick("tourRowHtml")}; out = tourRowHtml(t, ru);`, ctx);
+    vm.runInNewContext(`${pick("tourCardHtml")}; out = tourCardHtml(t, ru);`, ctx);
     return ctx.out;
   };
-  for (const [ru, label, url, other] of [
-    [true, "Трипстер", "https://tripster.example/y", "GetYourGuide"],
-    [false, "GetYourGuide", "https://gyg.example/x", "Tripster (Russian)"],
+  for (const [ru, url, cta, meta] of [
+    [true, "https://tripster.example/y", "Смотреть цены ↗", "~2 ч"],
+    [false, "https://gyg.example/x", "View prices ↗", "~2 h"],
   ]) {
     const html = run(ru);
-    assert.equal((html.match(/class="bk-btn main"/g) || []).length, 1);
-    assert.equal((html.match(/class="bk-btn/g) || []).length, 1);
-    assert.match(html, new RegExp(`class="bk-btn main" href="${url}"[^>]*>${label} ↗`));
-    assert.match(html, new RegExp(`class="tour-alt"[^>]*>${other.replace(/[()]/g, "\\$&")} ↗`));
-    assert.doesNotMatch(html, /[$€₽]|★|\d+ reviews/);
+    assert.equal((html.match(/<a /g) || []).length, 1);
+    assert.match(html, new RegExp(`^<a class="tour-card" href="${url}"`));
+    assert.doesNotMatch(html, /bk-btn|tour-alt|button/);
+    assert.ok(html.includes(cta) && html.includes(`<p>${meta}</p>`));
+    assert.doesNotMatch(html, /[$€₽]|★|reviews/);
   }
 });
 
-test("Book buttons never wrap", () => {
+test("Book rail order, 'Stay, eSIM, car' rows and card CSS follow the brief", () => {
+  const app = source;
+  const ctx = {};
+  vm.runInNewContext(
+    `${pickConst("TOUR_ROUTES")}; out = TOUR_ROUTES.map(t => t[1][0]); ${pickConst("BOOK_TOUR_ORDER")}; ord = BOOK_TOUR_ORDER;`,
+    ctx,
+  );
+  const order = ctx.ord.map((i) => ctx.out[i]);
+  assert.match(order[0], /^Garni/);
+  assert.match(order[1], /^Khor Virap/);
+  assert.match(order[2], /walking/);
+  assert.match(order[3], /Sevan/);
+  assert.match(order[4], /^Tatev/);
+  assert.match(order[5], /^Echmiadzin/);
+  assert.equal(new Set(ctx.ord).size, 6);
+  assert.match(app, /Поездки из Еревана/);
+  assert.match(app, /Trips from Yerevan/);
+  assert.equal((app.match(/bookRowHtml\(/g) || []).length, 4); // definition + 3 rows
+  const row = { pic: "<i>", title: "T", hint: "H", url: "https://u.example" };
+  const c2 = { row };
+  vm.runInNewContext(
+    `${pick("bookRowHtml")}; out = bookRowHtml(row.pic, row.title, row.hint, row.url);`,
+    c2,
+  );
+  assert.equal((c2.out.match(/<a /g) || []).length, 1);
+  assert.match(c2.out, /^<a class="bk-row" href="https:\/\/u\.example"/);
   const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
-  assert.match(css, /\.bk-btn,\s*\.tour-alt \{\s*white-space: nowrap;/);
+  assert.match(
+    css,
+    /\.tour-card \{\s*flex: 0 0 232px;\s*width: 232px;\s*scroll-snap-align: start;/,
+  );
+  assert.match(css, /width: 232px;\s*height: 270px;\s*border-radius: 18px;/);
+  assert.match(css, /scroll-snap-type: x mandatory;/);
+  assert.match(css, /\.bk-row-pic \{\s*flex: 0 0 64px;\s*width: 64px;\s*height: 64px;/);
 });
 
 test("Near me row: compact content, whole row is a Google Maps link, Google photo credit stays", () => {

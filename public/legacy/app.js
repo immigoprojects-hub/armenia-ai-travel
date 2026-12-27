@@ -3169,19 +3169,17 @@ function tourPhoto(id) {
     ? `<img src="${entityImage(e)}" ${imageFallbackAttr(e)} alt="" width="200" height="200" loading="lazy">`
     : `<span class="tour-ph" aria-hidden="true">🧭</span>`;
 }
-// One tour row: photo, name, duration, ONE main button (RU: Tripster, EN: GetYourGuide),
-// the other partner as a plain text link under it. No prices or ratings: we have none.
-function tourRowHtml(t, ru) {
-  const [main, other] = ru
-    ? [
-        ["Трипстер", t[4]],
-        ["GetYourGuide", t[3]],
-      ]
-    : [
-        ["GetYourGuide", t[3]],
-        ["Tripster (Russian)", t[4]],
-      ];
-  return `<article class="tour-row">${tourPhoto(t[0])}<div class="tour-body"><h3>${escapeHtml(t[1][ru ? 1 : 0])}</h3><p>${escapeHtml(t[2][ru ? 1 : 0])}</p><a class="bk-btn main" href="${main[1]}" target="_blank" rel="noreferrer">${main[0]} ↗</a><a class="tour-alt" href="${other[1]}" target="_blank" rel="noreferrer">${other[0]} ↗</a></div></article>`;
+// Book tour order (TOUR_ROUTES indexes stay as they are: TOUR_FOR uses them)
+const BOOK_TOUR_ORDER = [0, 2, 5, 1, 3, 4];
+// One tour card: the whole card is ONE link (RU: Tripster, EN: GetYourGuide).
+// No buttons, no second partner, no prices or ratings: we have none.
+function tourCardHtml(t, ru) {
+  const url = ru ? t[4] : t[3];
+  return `<a class="tour-card" href="${url}" target="_blank" rel="noreferrer">${tourPhoto(t[0])}<h3>${escapeHtml(t[1][ru ? 1 : 0])}</h3><p>${escapeHtml(t[2][ru ? 1 : 0])}</p><span class="tour-cta">${ru ? "Смотреть цены" : "View prices"} ↗</span></a>`;
+}
+// Stay / eSIM / car: one row = one link, 64x64 picture, title, hint, arrow.
+function bookRowHtml(pic, title, hint, url) {
+  return `<a class="bk-row" href="${url}" target="_blank" rel="noreferrer"><span class="bk-row-pic">${pic}</span><span class="bk-row-txt"><b>${title}</b><small>${hint}</small></span><span class="bk-row-go" aria-hidden="true">›</span></a>`;
 }
 /* ---------- Near me: real places around the traveller (Google Places Nearby) ---------- */
 const nearCache = {};
@@ -4960,12 +4958,9 @@ function renderHaiqBook() {
     const e = getEntityById(id);
     return e ? img(e, "", "hero") : "";
   };
-  const btn = (label, url, main) =>
-    `<a class="bk-btn${main ? " main" : ""}" href="${url}" target="_blank" rel="noreferrer">${label} ↗</a>`;
-  const card = (photo, title, meta, buttons) =>
-    `<article class="bk-card"><div class="bk-ph">${photo}</div><div class="bk-body"><h3>${title}</h3><p>${meta}</p><div class="bk-btns">${buttons}</div></div></article>`;
   const ru = haiq.lang === "ru";
-  const tourRows = TOUR_ROUTES.map((t) => tourRowHtml(t, ru)).join("");
+  const tourCards = BOOK_TOUR_ORDER.map((i) => tourCardHtml(TOUR_ROUTES[i], ru)).join("");
+  const allToursUrl = ru ? TRIPSTER : GYG;
   // Booking link with the trip dates, when the plan has them
   const start = tripStart();
   const n = state.plan.length;
@@ -4994,32 +4989,24 @@ function renderHaiqBook() {
         }</div>`
       : "";
   $("#dealsRoot").innerHTML =
-    `<header class="screen-head"><p class="eyebrow">Gnanq · ${ht("BOOK", "БРОНЬ")}</p><h1 class="display-sm">${ht("Book your trip", "Забронировать")}</h1></header>${mine}<h2 class="bk-h2">${ht("Tours & day trips", "Туры и экскурсии")}</h2><p class="bk-sub">${ht("Pick a route, then compare dates and prices on a partner site. You pay there.", "Выберите маршрут, затем сравните даты и цены на сайте партнёра. Оплата — там.")}</p><div class="tour-list">${tourRows}</div><h2 class="bk-h2">${ht("Stay, eSIM, car", "Жильё, eSIM, авто")}</h2><div class="bk-list">` +
-    card(
+    `<header class="screen-head"><p class="eyebrow">Gnanq · ${ht("BOOK", "БРОНЬ")}</p><h1 class="display-sm">${ht("Book your trip", "Забронировать")}</h1></header>${mine}<div class="bk-head"><h2 class="bk-h2">${ht("Trips from Yerevan", "Поездки из Еревана")}</h2><a class="bk-all" href="${allToursUrl}" target="_blank" rel="noreferrer">${ht("View all", "Все туры")}</a></div><div class="tour-rail">${tourCards}</div><h2 class="bk-h2">${ht("Stay, eSIM, car", "Жильё, eSIM, авто")}</h2><div class="bk-list">` +
+    bookRowHtml(
       ph("cascade-complex"),
       ht("Places to stay", "Жильё"),
       ht("Hotels and apartments in Yerevan", "Отели и апартаменты в Ереване"),
-      btn(ht("Find a stay on Booking.com", "Найти на Booking.com"), stayUrl, true),
+      stayUrl,
     ) +
-    card(
-      `<div class="bk-art bk-esim"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="6" width="28" height="52" rx="6"/><path d="M27 48h10"/><path d="M24 30c5-5 11-5 16 0M27.5 34c3-3 6-3 9 0"/><circle cx="32" cy="38" r="1.5" fill="#fff"/></svg></div>`,
+    bookRowHtml(
+      `<span class="bk-art bk-esim"><svg viewBox="0 0 64 64" width="40" height="40" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="6" width="28" height="52" rx="6"/><path d="M27 48h10"/><path d="M24 30c5-5 11-5 16 0M27.5 34c3-3 6-3 9 0"/><circle cx="32" cy="38" r="1.5" fill="#fff"/></svg></span>`,
       ht("eSIM for Armenia", "eSIM для Армении"),
       ht("Mobile internet from the moment you land", "Мобильный интернет сразу после прилёта"),
-      btn(
-        ht("Get an eSIM on Airalo", "Купить eSIM на Airalo"),
-        "https://www.airalo.com/armenia-esim",
-        true,
-      ),
+      "https://www.airalo.com/armenia-esim",
     ) +
-    card(
+    bookRowHtml(
       ph("sevanavank-lake-sevan"),
       ht("Car hire", "Прокат авто"),
       ht("Compare local rental companies", "Сравнить местные прокаты"),
-      btn(
-        ht("Compare on Localrent", "Сравнить на Localrent"),
-        "https://localrent.com/en/armenia/yerevan/",
-        true,
-      ),
+      "https://localrent.com/en/armenia/yerevan/",
     ) +
     `</div><p class="mock-note">${ht("Gnanq takes no payment. Prices, payment and cancellation are on the partner site.", "Gnanq не принимает оплату. Цены, оплата и отмена — на сайте партнёра.")}</p><p class="legal-links">${legalLinksHtml()}</p>`;
   localizeHaiq();
