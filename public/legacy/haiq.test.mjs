@@ -196,8 +196,8 @@ test("six tours each link to their own partner pages, not the city front page", 
   const urls = [
     ...block.matchAll(/"(https:\/\/(?:www\.getyourguide\.com|experience\.tripster\.ru)[^"]+)"/g),
   ].map((m) => m[1]);
-  assert.equal(urls.length, 12);
-  assert.equal(new Set(urls).size, 12);
+  assert.equal(urls.length, 12 + 2 * 12 - 1); // 18 cards, Cascade has no EN link
+  assert.equal(new Set(urls).size, urls.length);
   for (const u of urls) assert.ok(!/\/(?:yerevan-l1406|Yerevan)\/$/.test(u), u);
 });
 
@@ -265,8 +265,8 @@ test("Book tour card is ONE link: Tripster in RU, GetYourGuide in EN; no buttons
     return ctx.out;
   };
   for (const [ru, url, cta, meta] of [
-    [true, "https://tripster.example/y", "Смотреть цены ↗", "~2 ч"],
-    [false, "https://gyg.example/x", "View prices ↗", "~2 h"],
+    [true, "https://tripster.example/y", "Смотреть варианты ↗", "~2 ч"],
+    [false, "https://gyg.example/x", "See options ↗", "~2 h"],
   ]) {
     const html = run(ru);
     assert.equal((html.match(/<a /g) || []).length, 1);
@@ -291,7 +291,7 @@ test("Book rail order, 'Stay, eSIM, car' rows and card CSS follow the brief", ()
   assert.match(order[3], /Sevan/);
   assert.match(order[4], /^Tatev/);
   assert.match(order[5], /^Echmiadzin/);
-  assert.equal(new Set(ctx.ord).size, 6);
+  assert.equal(new Set(ctx.ord).size, 9);
   assert.match(app, /Поездки из Еревана/);
   assert.match(app, /Trips from Yerevan/);
   assert.equal((app.match(/bookRowHtml\(/g) || []).length, 4); // definition + 3 rows
@@ -586,4 +586,94 @@ test("map tiles failing: fallback shows text and Google/Yandex links, only after
   h2.tileload();
   for (let i = 0; i < 5; i++) h2.tileerror();
   assert.equal(host2.html, "");
+});
+
+test("Book has three tour rows in the agreed order, links per language, local photos, no prices or ratings", () => {
+  const ctx = {};
+  vm.runInNewContext(
+    `${pickConst("TOUR_ROUTES")}; ${pickConst("BOOK_TOUR_ORDER")}; routes = TOUR_ROUTES; rows = BOOK_ROWS;`,
+    ctx,
+  );
+  const names = (r) => [...ctx.rows[r][1]].map((i) => ctx.routes[i][1][0]).map(String);
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.rows.map((r) => r[0]))), [
+    ["Trips from Yerevan", "Поездки из Еревана"],
+    ["In Yerevan", "В Ереване"],
+    ["Nature & unusual", "Природа и необычное"],
+  ]);
+  assert.deepEqual([names(0).length, names(1).length, names(2).length], [9, 5, 4]);
+  assert.match(names(0)[6], /Gyumri/);
+  assert.match(names(0)[7], /Jermuk/);
+  assert.match(names(0)[8], /Goshavank/);
+  assert.deepEqual(names(1), [
+    "Food & markets",
+    "Brandy factory",
+    "Cascade & art",
+    "Evening & bars",
+    "With kids",
+  ]);
+  assert.deepEqual(names(2), [
+    "ROT-54 telescope",
+    "Horse riding",
+    "Hiking & nature",
+    "Winter, Tsaghkadzor",
+  ]);
+  const all = ctx.rows.flatMap((r) => r[1]);
+  assert.equal(new Set(all).size, 18);
+  for (const i of all) {
+    const [photo, , meta, gyg, tripster] = ctx.routes[i];
+    assert.match(tripster, /^https:\/\/experience\.tripster\.ru\/experience\//);
+    if (gyg) assert.match(gyg, /^https:\/\/www\.getyourguide\.com\//);
+    assert.ok(/^\/assets\/|^[a-z-]+$/.test(photo), photo);
+    assert.doesNotMatch(
+      meta.join(" "),
+      /[$€₽֏]|★|рейтинг|rating|review|отзыв|цен|price|from \d|от \d/i,
+    );
+  }
+  // only the Cascade card has no English link: it is hidden in EN, shown in RU
+  assert.equal(
+    all
+      .filter((i) => !ctx.routes[i][3])
+      .map((i) => ctx.routes[i][1][0])
+      .join("|"),
+    "Cascade & art",
+  );
+  assert.equal(
+    ctx.routes[all.find((i) => /Brandy/.test(ctx.routes[i][1][0]))][4].endsWith(
+      "/9688-zavod-ararat/",
+    ),
+    true,
+  );
+  assert.ok(!source.includes("experience/40734"));
+  // card for a missing link renders nothing
+  const c = {
+    t: ["id", ["a", "б"], ["m", "м"], null, "https://experience.tripster.ru/x/"],
+    tourPhoto: () => "",
+    escapeHtml: (x) => x,
+  };
+  vm.runInNewContext(
+    `${pick("tourCardHtml")}; en = tourCardHtml(t, false); ru = tourCardHtml(t, true);`,
+    c,
+  );
+  assert.equal(c.en, "");
+  assert.match(c.ru, /tripster\.ru/);
+  // every row photo is a local file that exists and is <= 250 KB
+  for (const i of all) {
+    const photo = ctx.routes[i][0];
+    if (!photo.startsWith("/assets/")) continue;
+    const f = new URL(`../..${"/public"}${photo}`, import.meta.url);
+    assert.ok(readFileSync(f).length <= 250 * 1024, photo);
+  }
+  const credits = readFileSync(new URL("../../PHOTO-CREDITS.md", import.meta.url), "utf8");
+  const support = readFileSync(new URL("../support.html", import.meta.url), "utf8");
+  for (const i of all) {
+    const photo = ctx.routes[i][0];
+    if (!photo.startsWith("/assets/")) continue;
+    assert.ok(credits.includes(photo.slice("/assets/".length)), photo);
+  }
+  assert.equal((support.match(/commons\.wikimedia\.org\/wiki\/File:/g) || []).length, 2 * 17);
+  const rendered = source.slice(
+    source.indexOf("function renderHaiqBook"),
+    source.indexOf("renderDeals = renderHaiqBook"),
+  );
+  assert.doesNotMatch(rendered, /https?:\/\/[^"'\s`]*\.(?:jpg|png|webp)/);
 });

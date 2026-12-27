@@ -3181,6 +3181,90 @@ const TOUR_ROUTES = [
     "https://www.getyourguide.com/yerevan-l1406/walking-tours-tc3/",
     "https://experience.tripster.ru/experience/Yerevan/14277-peshehodnyie/",
   ],
+  [
+    "/assets/gyumri.jpg",
+    ["Gyumri and churches", "Гюмри и храмы"],
+    ["Day trip · old town and churches", "Поездка на день · старый город и храмы"],
+    "https://www.getyourguide.com/gyumri-l124342/from-yerevan-gyumri-and-churches-guided-day-trip-t1377633/",
+    "https://experience.tripster.ru/experience/Yerevan/77818-gyumri/",
+  ],
+  [
+    "/assets/jermuk.jpg",
+    ["Jermuk", "Джермук"],
+    ["Waterfall and mineral springs", "Водопад и минеральные источники"],
+    "https://www.getyourguide.com/areni-l142181/group-tour-khor-virap-noravank-jermuk-areni-wine-tasting-t592452/",
+    "https://experience.tripster.ru/experience/Yerevan/39815-dzhermuk/",
+  ],
+  [
+    "/assets/goshavank.jpg",
+    ["Dilijan & Goshavank", "Дилижан и Гошаванк"],
+    ["Forest town and monasteries", "Лесной город и монастыри"],
+    "https://www.getyourguide.com/yerevan-l1406/yerevan-lake-sevan-dilijan-haghartsin-day-tour-t1254900/",
+    "https://experience.tripster.ru/experience/Dilijan/",
+  ],
+  [
+    "/assets/food-markets.jpg",
+    ["Food & markets", "Еда и рынки"],
+    ["Food tours and local markets", "Гастротуры и местные рынки"],
+    "https://www.getyourguide.com/yerevan-l1406/local-food-tours-tc532/",
+    "https://experience.tripster.ru/experience/Yerevan/1731-gastronomicheskie/",
+  ],
+  [
+    "/assets/brandy-factory.jpg",
+    ["Brandy factory", "Коньячный завод"],
+    ["Visit and tasting", "Экскурсия и дегустация"],
+    "https://www.getyourguide.com/yerevan-l1406/armenian-cognac-tasting-t184451/",
+    "https://experience.tripster.ru/experience/Yerevan/9688-zavod-ararat/",
+  ],
+  [
+    "/assets/cascade-art.jpg",
+    ["Cascade & art", "Каскад и искусство"],
+    ["Cascade complex and sculptures", "Комплекс «Каскад» и скульптуры"],
+    null,
+    "https://experience.tripster.ru/experience/Yerevan/41037-kaskad/",
+  ],
+  [
+    "/assets/evening-bars.jpg",
+    ["Evening & bars", "Бары и вечер"],
+    ["Evening walks and bar tours", "Вечерние прогулки и бары"],
+    "https://www.getyourguide.com/en-gb/armenia-l169060/nightlife-and-bars-tc109/",
+    "https://experience.tripster.ru/experience/Yerevan/1735-baryi-i-nochnaya-zhizn/",
+  ],
+  [
+    "/assets/with-kids.jpg",
+    ["With kids", "С детьми"],
+    ["Family-friendly ideas", "Идеи для семьи"],
+    "https://www.getyourguide.com/en-gb/armenia-l169060/family-friendly-activities-tc1094/",
+    "https://experience.tripster.ru/experience/Yerevan/1733-dlya-detej/",
+  ],
+  [
+    "/assets/rot54-telescope.jpg",
+    ["ROT-54 telescope", "Телескоп РОТ-54"],
+    ["Observatory on Aragats", "Обсерватория на Арагаце"],
+    "https://www.getyourguide.com/yerevan-l1406/mount-aragats-secret-abandoned-heruni-telescope-experience-t1459904/",
+    "https://experience.tripster.ru/experience/Yerevan/1737-neobyichnyie-marshrutyi/",
+  ],
+  [
+    "/assets/horse-riding.jpg",
+    ["Horse riding", "Конные прогулки"],
+    ["Rides near Yerevan", "Прогулки верхом рядом с Ереваном"],
+    "https://www.getyourguide.com/en-gb/armenia-l169060/horse-riding-tc891/",
+    "https://experience.tripster.ru/experience/Yerevan/240256-konnye-progulki/",
+  ],
+  [
+    "/assets/hiking-nature.jpg",
+    ["Hiking & nature", "Походы и природа"],
+    ["Trails and mountain views", "Тропы и горные виды"],
+    "https://www.getyourguide.com/en-gb/armenia-l169060/hiking-tc71/",
+    "https://experience.tripster.ru/experience/Yerevan/195000-priroda/",
+  ],
+  [
+    "/assets/winter-tsaghkadzor.jpg",
+    ["Winter, Tsaghkadzor", "Зима, Цахкадзор"],
+    ["Snow, ropeway and monastery", "Снег, канатка и монастырь"],
+    "https://www.getyourguide.com/tsaghkadzor-l116615/group-tour-tsaghkadzor-kecharis-ropeway-lake-sevan-t384878/",
+    "https://experience.tripster.ru/experience/Yerevan/5124-zimoj/",
+  ],
 ];
 function tourPhoto(id) {
   if (/^(https:|\/assets\/)/.test(id || ""))
@@ -3190,13 +3274,26 @@ function tourPhoto(id) {
     ? `<img src="${entityImage(e)}" ${imageFallbackAttr(e)} alt="" width="200" height="200" loading="lazy">`
     : `<span class="tour-ph" aria-hidden="true">🧭</span>`;
 }
-// Book tour order (TOUR_ROUTES indexes stay as they are: TOUR_FOR uses them)
-const BOOK_TOUR_ORDER = [0, 2, 5, 1, 3, 4];
+// Book rows: indexes into TOUR_ROUTES (TOUR_FOR uses indexes 0-3, so they never move).
+// A card with no link in the current language is hidden in that language (null URL).
+const BOOK_TOUR_ORDER = [0, 2, 5, 1, 3, 4, 6, 7, 8];
+const BOOK_ROWS = [
+  [["Trips from Yerevan", "Поездки из Еревана"], BOOK_TOUR_ORDER],
+  [
+    ["In Yerevan", "В Ереване"],
+    [9, 10, 11, 12, 13],
+  ],
+  [
+    ["Nature & unusual", "Природа и необычное"],
+    [14, 15, 16, 17],
+  ],
+];
 // One tour card: the whole card is ONE link (RU: Tripster, EN: GetYourGuide).
 // No buttons, no second partner, no prices or ratings: we have none.
 function tourCardHtml(t, ru) {
   const url = ru ? t[4] : t[3];
-  return `<a class="tour-card" href="${url}" target="_blank" rel="noreferrer">${tourPhoto(t[0])}<h3>${escapeHtml(t[1][ru ? 1 : 0])}</h3><p>${escapeHtml(t[2][ru ? 1 : 0])}</p><span class="tour-cta">${ru ? "Смотреть цены" : "View prices"} ↗</span></a>`;
+  if (!url) return "";
+  return `<a class="tour-card" href="${url}" target="_blank" rel="noreferrer">${tourPhoto(t[0])}<h3>${escapeHtml(t[1][ru ? 1 : 0])}</h3><p>${escapeHtml(t[2][ru ? 1 : 0])}</p><span class="tour-cta">${ru ? "Смотреть варианты" : "See options"} ↗</span></a>`;
 }
 // Stay / eSIM / car: one row = one link, 64x64 picture, title, hint, arrow.
 function bookRowHtml(pic, title, hint, url) {
@@ -5007,8 +5104,16 @@ function renderHaiqBook() {
     return e ? img(e, "", "hero") : "";
   };
   const ru = haiq.lang === "ru";
-  const tourCards = BOOK_TOUR_ORDER.map((i) => tourCardHtml(TOUR_ROUTES[i], ru)).join("");
   const allToursUrl = ru ? TRIPSTER : GYG;
+  const tourRows = BOOK_ROWS.map(([title, ids], r) => {
+    const cards = ids.map((i) => tourCardHtml(TOUR_ROUTES[i], ru)).join("");
+    if (!cards) return "";
+    const all =
+      r === 0
+        ? `<a class="bk-all" href="${allToursUrl}" target="_blank" rel="noreferrer">${ht("View all", "Все туры")}</a>`
+        : "";
+    return `<div class="bk-head"><h2 class="bk-h2">${title[ru ? 1 : 0]}</h2>${all}</div><div class="tour-rail">${cards}</div>`;
+  }).join("");
   // Booking link with the trip dates, when the plan has them
   const start = tripStart();
   const n = state.plan.length;
@@ -5037,7 +5142,7 @@ function renderHaiqBook() {
         }</div>`
       : "";
   $("#dealsRoot").innerHTML =
-    `<header class="screen-head"><p class="eyebrow">Gnanq · ${ht("BOOK", "БРОНЬ")}</p><h1 class="display-sm">${ht("Book your trip", "Забронировать")}</h1></header>${mine}<div class="bk-head"><h2 class="bk-h2">${ht("Trips from Yerevan", "Поездки из Еревана")}</h2><a class="bk-all" href="${allToursUrl}" target="_blank" rel="noreferrer">${ht("View all", "Все туры")}</a></div><div class="tour-rail">${tourCards}</div><h2 class="bk-h2">${ht("Stay, eSIM, car", "Жильё, eSIM, авто")}</h2><div class="bk-list">` +
+    `<header class="screen-head"><p class="eyebrow">Gnanq · ${ht("BOOK", "БРОНЬ")}</p><h1 class="display-sm">${ht("Book your trip", "Забронировать")}</h1></header>${mine}${tourRows}<h2 class="bk-h2">${ht("Stay, eSIM, car", "Жильё, eSIM, авто")}</h2><div class="bk-list">` +
     bookRowHtml(
       ph("cascade-complex"),
       ht("Places to stay", "Жильё"),
