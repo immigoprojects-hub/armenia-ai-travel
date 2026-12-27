@@ -320,3 +320,44 @@ test("Near me row: compact content, whole row is a Google Maps link, Google phot
   const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
   assert.match(css, /\.near-row \{[^}]*grid-template-columns: minmax\(0, 1fr\) 72px/);
 });
+
+test("Today block order: plan, quick buttons, Armenia highlights, events", () => {
+  const body = pick("renderHaiqToday");
+  assert.ok(body.includes("${plan}${tools}${armeniaHighlightsHtml()}${events}"));
+  assert.ok(body.indexOf("t2-top") < body.indexOf("${plan}"));
+});
+
+test("Armenia highlights: 6 existing places with local photos, tap opens place card", () => {
+  const entitiesSrc = readFileSync(new URL("./entities.js", import.meta.url), "utf8").replace(
+    "export const armeniaEntities",
+    "const armeniaEntities",
+  );
+  const list = pick("armeniaHighlightsHtml");
+  const arr = source.slice(
+    source.indexOf("const ARMENIA_HIGHLIGHTS"),
+    source.indexOf("function armeniaHighlightsHtml"),
+  );
+  for (const lang of ["en", "ru"]) {
+    const ctx = { haiq: { lang } };
+    vm.runInNewContext(
+      `${entitiesSrc}; const ht = (en, ru) => (haiq.lang === "ru" ? ru : en);
+       const getEntityById = (id) => armeniaEntities.find((e) => e.id === id);
+       const entityImage = (e) => e.image; const imageFallbackAttr = () => "";
+       ${arr}; ${list}; out = armeniaHighlightsHtml();`,
+      ctx,
+    );
+    assert.equal((ctx.out.match(/data-id="/g) || []).length, 6);
+    assert.equal((ctx.out.match(/detail-button/g) || []).length, 6);
+    assert.ok(!/src="https?:/.test(ctx.out));
+    assert.match(ctx.out, lang === "ru" ? /Главное в Армении/ : /Armenia highlights/);
+    for (const id of [
+      "garni-temple",
+      "geghard-monastery",
+      "khor-virap",
+      "noravank",
+      "matenadaran",
+      "cascade-complex",
+    ])
+      assert.ok(ctx.out.includes(`data-id="${id}"`), id);
+  }
+});

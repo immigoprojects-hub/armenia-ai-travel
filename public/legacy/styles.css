@@ -7681,3 +7681,12 @@ html.wiz-mode #plannerRoot {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.t2-main-card {
+  flex-basis: 168px;
+  height: 128px;
+  min-height: 44px;
+}
+.t2-main-card .t2-card-copy strong {
+  font-size: 16px;
+}

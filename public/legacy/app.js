@@ -3028,6 +3028,24 @@ const TOOL_ICONS = {
   book: '<path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4V7Z"/>',
 };
 const toolIcon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${TOOL_ICONS[k]}</svg>`;
+const ARMENIA_HIGHLIGHTS = [
+  ["garni-temple", "Garni", "Гарни"],
+  ["geghard-monastery", "Geghard", "Гегард"],
+  ["khor-virap", "Khor Virap", "Хор Вирап"],
+  ["noravank", "Noravank", "Нораванк"],
+  ["matenadaran", "Matenadaran", "Матенадаран"],
+  ["cascade-complex", "Cascade", "Каскад"],
+];
+function armeniaHighlightsHtml() {
+  const cards = ARMENIA_HIGHLIGHTS.map(([id, en, ru]) => ({ e: getEntityById(id), en, ru }))
+    .filter((c) => c.e && c.e.image)
+    .map(
+      ({ e, en, ru }) =>
+        `<button class="t2-card t2-main-card detail-button" data-id="${e.id}"><img src="${entityImage(e)}" ${imageFallbackAttr(e)} alt="" loading="lazy" width="400" height="300"><span class="t2-card-shade"></span><span class="t2-card-copy"><strong>${ht(en, ru)}</strong></span></button>`,
+    );
+  if (!cards.length) return "";
+  return `<section class="t2-section t2-main"><div class="t2-head t2-pad"><div><h2>${ht("Armenia highlights", "Главное в Армении")}</h2></div></div><div class="t2-cards">${cards.join("")}</div></section>`;
+}
 function renderHaiqToday() {
   const d = currentDayIndex(),
     day = state.plan[d],
@@ -3056,7 +3074,7 @@ function renderHaiqToday() {
       : "";
   $("#todayRoot").innerHTML = `<div class="t2">
 <header class="t2-top"><p class="t2-loc">${ICON.pin} ${ht("Yerevan", "Ереван")}<span id="t2Weather">${weatherShort()}</span></p><h1>${greetingText()}</h1></header>
-${tools}${events}${plan}
+${plan}${tools}${armeniaHighlightsHtml()}${events}
 <p class="prototype-note">${ht("Places & hours from Google", "Места и часы — из Google")}</p>
 <p class="legal-links">${legalLinksHtml()}</p>
 </div>`;
