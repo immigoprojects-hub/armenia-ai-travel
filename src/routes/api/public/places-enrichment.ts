@@ -4,7 +4,6 @@ import { armeniaEntities } from "../../../../public/legacy/entities.js";
 import { guardRequest, nativePreflight, withNativeCors } from "../../../lib/api-guard.server";
 
 const GOOGLE_PLACES_SEARCH_URL = "https://places.googleapis.com/v1/places:searchText";
-const CACHE_TTL_MS = 1000 * 60 * 5;
 
 type Coordinates = { lat: number; lng: number };
 type Photo = {
@@ -36,12 +35,6 @@ type Entity = {
   cityRegion?: string;
   coordinates?: Coordinates | null;
 };
-
-const globalScope = globalThis as unknown as {
-  __armeniaPlacesCache?: Map<string, { createdAt: number; value: unknown }>;
-};
-const cache = globalScope.__armeniaPlacesCache || new Map();
-globalScope.__armeniaPlacesCache = cache;
 
 const CATEGORY_HINTS: Record<string, string> = {
   attractions: "tourist attraction",
@@ -169,9 +162,6 @@ function bestPlaceForEntity(entity: Entity, places: Place[]) {
 }
 
 async function searchEntity(entity: Entity, apiKey: string) {
-  const cached = cache.get(entity.id);
-  if (cached && Date.now() - cached.createdAt < CACHE_TTL_MS) return cached.value;
-
   const body: Record<string, unknown> = {
     textQuery: `${entity.name} ${entity.cityRegion || "Armenia"} ${
       CATEGORY_HINTS[entity.category || ""] || ""
@@ -243,7 +233,6 @@ async function searchEntity(entity: Entity, apiKey: string) {
         best.distance,
       );
 
-  cache.set(entity.id, { createdAt: Date.now(), value: result });
   return result;
 }
 

@@ -630,7 +630,7 @@ const state = {
   generatedEntityIds: [],
   lastInputs: storedTrip?.inputs || null,
   googlePlaces: {},
-  googleReport: [],
+  googleAsked: {},
   startDate:
     /^\d{4}-\d{2}-\d{2}$/.test(storedTrip?.startDate || "") &&
     !Number.isNaN(Date.parse(storedTrip.startDate))
@@ -2459,6 +2459,8 @@ function initSheetDrag() {
 function openEntityDetail(id) {
   const entity = getEntityById(id);
   if (!entity) return;
+  state.detailId = id;
+  loadPlaceEnrichment(entity);
   const google = googleFor(entity);
   const gallery = entityGallery(entity);
   const website = google?.website || entity.externalUrl;
@@ -2924,35 +2926,50 @@ $$("dialog").forEach((dialog) => {
   });
 });
 
-/* ---------- Google Places enrichment (silent; falls back to local data) ---------- */
-async function loadGooglePlacesEnrichment() {
+/* ---------- Google Places enrichment (silent; falls back to local data) ----------
+   Asked only when a place card is opened, never at launch. The answer lives in memory
+   for this session only (state.googlePlaces); nothing from Google except place_id is
+   written to storage. Source: Google Maps Platform Places policies
+   (developers.google.com/maps/documentation/places/web-service/policies), 27 Dec 2026. */
+async function loadPlaceEnrichment(entity) {
+  if (!entity || entity.category === "esim") return false;
+  if (state.googleAsked[entity.id]) return false;
+  state.googleAsked[entity.id] = true;
   try {
     const payload = {
-      entities: armeniaEntities.map((e) => ({
-        id: e.id,
-        name: e.name,
-        category: e.category,
-        cityRegion: e.cityRegion,
-        coordinates: e.coordinates,
-      })),
+      entities: [
+        {
+          id: entity.id,
+          name: entity.name,
+          category: entity.category,
+          cityRegion: entity.cityRegion,
+          coordinates: entity.coordinates,
+        },
+      ],
     };
     const response = await fetch(apiUrl("/api/public/places-enrichment"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (!response.ok) return;
+    if (!response.ok) {
+      delete state.googleAsked[entity.id];
+      return false;
+    }
     const data = await response.json();
-    state.googleReport = data.results || [];
-    window.__armeniaGoogleReport = state.googleReport;
-    if (data.status !== "ok") return;
-    state.googlePlaces = state.googleReport.reduce((places, item) => {
-      if (item.status === "matched" && item.google) places[item.id] = item;
-      return places;
-    }, {});
-    renderAll();
+    if (data.status !== "ok") {
+      delete state.googleAsked[entity.id];
+      return false;
+    }
+    const item = (data.results || []).find((r) => r.id === entity.id);
+    if (item?.status === "matched" && item.google) state.googlePlaces[entity.id] = item;
+    else return false;
+    if (state.detailId === entity.id && $("#entityDialog")?.open) openEntityDetail(entity.id);
+    return true;
   } catch (error) {
+    delete state.googleAsked[entity.id];
     console.warn(error);
+    return false;
   }
 }
 
@@ -5480,7 +5497,6 @@ initSheetDrag();
 setSheet("half");
 document.body.dataset.screen = "homeScreen";
 renderAll();
-loadGooglePlacesEnrichment();
 loadWeather();
 showWelcome();
 export {

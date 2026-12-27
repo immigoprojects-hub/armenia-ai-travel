@@ -441,3 +441,43 @@ test("Book: a tour photo given as a local file is drawn, not replaced with the p
   );
   assert.match(f("no-such-place"), /tour-ph/);
 });
+
+test("Places enrichment: nothing at launch, one request on first card open, none on reopen", async () => {
+  // Launch: no top-level call and no other caller than openEntityDetail.
+  assert.ok(!/^loadGooglePlacesEnrichment\(/m.test(source));
+  assert.equal(source.match(/loadPlaceEnrichment\(/g).length, 2); // definition + openEntityDetail
+  assert.equal(source.match(/places-enrichment/g).length, 1); // only the one URL
+  let calls = 0;
+  const entity = { id: "p1", name: "Cascade", category: "attractions", coordinates: null };
+  const ctx = {
+    state: { googleAsked: {}, googlePlaces: {}, detailId: null },
+    apiUrl: (p) => p,
+    $: () => null,
+    console,
+    entity,
+    esim: { id: "e1", category: "esim" },
+    fetch: async () => {
+      calls += 1;
+      return {
+        ok: true,
+        json: async () => ({
+          status: "ok",
+          results: [{ id: "p1", status: "matched", google: { rating: 4.7 } }],
+        }),
+      };
+    },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(
+    `${source.match(/async function loadPlaceEnrichment\(.*\) \{[\s\S]*?\n\}/)[0]}`,
+    ctx,
+  );
+  assert.equal(calls, 0);
+  await vm.runInContext("loadPlaceEnrichment(entity)", ctx);
+  assert.equal(calls, 1);
+  assert.equal(ctx.state.googlePlaces.p1.google.rating, 4.7);
+  await vm.runInContext("loadPlaceEnrichment(entity)", ctx);
+  assert.equal(calls, 1);
+  await vm.runInContext("loadPlaceEnrichment(esim)", ctx);
+  assert.equal(calls, 1);
+});
