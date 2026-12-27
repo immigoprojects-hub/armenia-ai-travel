@@ -502,3 +502,61 @@ test("Tours: fake Viator answer → normalised tours, cached, key sent only upst
   }
   assert.deepEqual(normalizeTours({}), []);
 });
+
+test("Routing: calls api.heigit.org (not the retired host) with the key only in the header", async () => {
+  let seen;
+  const ok = () =>
+    Response.json({
+      features: [
+        {
+          geometry: {
+            coordinates: [
+              [44.5133, 40.1792],
+              [44.7306, 40.1124],
+            ],
+          },
+          properties: {
+            segments: [{ duration: 600, distance: 5000 }],
+            summary: { duration: 600, distance: 5000 },
+          },
+        },
+      ],
+    });
+  await withOrs(
+    async (url, o) => {
+      seen = { url: String(url), auth: o.headers.Authorization, body: o.body };
+      return ok();
+    },
+    async (logged) => {
+      const res = await routeRequest(
+        req({ ids: ["yerevan-base", "garni-temple"], profile: "foot-walking" }),
+      );
+      assert.equal(res.status, 200);
+      const value = await res.json();
+      assert.equal(value.minutes, 10);
+      assert.ok(!JSON.stringify([value, logged]).includes("test-only-key"));
+    },
+  );
+  assert.equal(
+    seen.url,
+    "https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson",
+  );
+  assert.equal(seen.auth, "test-only-key");
+  assert.ok(!seen.url.includes("test-only-key") && !seen.body.includes("test-only-key"));
+});
+test("Routing: 410 and 502 from the provider become a 502 with provider_error, no key leaked", async () => {
+  for (const status of [410, 502]) {
+    await withOrs(
+      async () => new Response("<html>gone</html>", { status }),
+      async (logged) => {
+        const res = await routeRequest(
+          req({ ids: ["yerevan-base", "geghard-monastery"], profile: "driving-car" }),
+        );
+        assert.equal(res.status, 502);
+        const body = await res.json();
+        assert.deepEqual(body, { status: "unavailable", reason: "provider_error" });
+        assert.ok(!JSON.stringify([body, logged]).includes("test-only-key"));
+      },
+    );
+  }
+});

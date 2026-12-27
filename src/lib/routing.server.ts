@@ -31,6 +31,8 @@ const reasonFor = (status: number, code?: number): RouteProviderError["reason"] 
       : status === 404 || code === 2010 || code === 2009
         ? "no_route"
         : "provider_error";
+// api.openrouteservice.org now answers 410 Gone; the service lives on HeiGIT's host.
+const ORS_DIRECTIONS_URL = "https://api.heigit.org/openrouteservice/v2/directions";
 const geoCategories = new Set(["attractions", "restaurants-cafes", "hotels"]);
 
 export async function routeRequest(request: Request): Promise<Response> {
@@ -71,22 +73,19 @@ export async function routeRequest(request: Request): Promise<Response> {
     let task = pending.get(key);
     if (!task) {
       task = (async () => {
-        const response = await fetch(
-          `https://api.openrouteservice.org/v2/directions/${profile}/geojson`,
-          {
-            method: "POST",
-            headers: { Authorization: apiKey, "Content-Type": "application/json" },
-            body: JSON.stringify({
-              coordinates: points.map((p) => [p!.lng, p!.lat]),
-              // Default snapping radius is 350 m: a sight off the road network would fail the
-              // whole day. -1 lets the provider snap to the nearest road at any distance.
-              radiuses: points.map(() => -1),
-              // ORS only returns per-leg `segments` when instructions are on.
-              instructions: true,
-            }),
-            signal: AbortSignal.timeout(15000),
-          },
-        );
+        const response = await fetch(`${ORS_DIRECTIONS_URL}/${profile}/geojson`, {
+          method: "POST",
+          headers: { Authorization: apiKey, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            coordinates: points.map((p) => [p!.lng, p!.lat]),
+            // Default snapping radius is 350 m: a sight off the road network would fail the
+            // whole day. -1 lets the provider snap to the nearest road at any distance.
+            radiuses: points.map(() => -1),
+            // ORS only returns per-leg `segments` when instructions are on.
+            instructions: true,
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
         if (!response.ok) {
           // Only the provider's numeric error code is read; its text may echo request data.
           const detail = await response.json().catch(() => null);
