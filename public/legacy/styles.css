@@ -7690,3 +7690,35 @@ html.wiz-mode #plannerRoot {
 .t2-main-card .t2-card-copy strong {
   font-size: 16px;
 }
+/* My plan: shorter day card (dot + day, title, places with arrows, up to 3 photos 56px); map ~200px on All days */
+.pp-map-wrap.ov:not(.big) {
+  height: calc(200px + var(--safe-t, 0px));
+}
+.lp-ov {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+}
+.lp-ov b {
+  margin: 2px 0 4px;
+  font-size: 18px;
+}
+.lp-ov small {
+  margin-top: 0;
+  font-size: 14px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.lp-ov-ph {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.lp-ov-ph img {
+  width: 56px;
+  height: 56px;
+  aspect-ratio: auto;
+  border-radius: 10px;
+}

@@ -362,3 +362,27 @@ test("Armenia highlights: 6 existing places with local photos, tap opens place c
       assert.ok(ctx.out.includes(`data-id="${id}"`), id);
   }
 });
+
+test("My plan opens on All days when the trip has >1 day and keeps the chosen day in the session", () => {
+  const fn = pick("planViewMode");
+  const run = (planTab, n) => {
+    const ctx = { haiq: { planTab }, state: { plan: new Array(n) } };
+    vm.runInNewContext(`${fn}; out = planViewMode();`, ctx);
+    return ctx.out;
+  };
+  assert.equal(run(undefined, 3), "overview");
+  assert.equal(run(undefined, 1), "day");
+  assert.equal(run("day", 3), "day"); // day chosen earlier: coming back keeps it
+  assert.equal(run("overview", 3), "overview");
+  assert.ok(pick("renderHaiqPlan").includes('planViewMode(n) === "overview"'));
+  assert.ok(pick("renderPlanMapOnly").includes('planViewMode(n) === "overview"'));
+});
+
+test("My plan day card: arrows between places, up to 3 photos of 56px, map ~200px on All days", () => {
+  const body = pick("overviewDay");
+  assert.ok(body.includes('join(" → ")'));
+  assert.ok(body.includes(".slice(0, 3)"));
+  const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
+  assert.match(css, /\.lp-ov-ph img \{[^}]*width: 56px;[^}]*height: 56px/);
+  assert.match(css, /\.pp-map-wrap\.ov:not\(\.big\) \{\s*height: calc\(200px/);
+});

@@ -2885,7 +2885,7 @@ document.addEventListener("click", (event) => {
       state.plannerView = "result";
       state.expandedDays = new Set([0]);
       haiq.planDay = 0;
-      haiq.planTab = "day";
+      haiq.planTab = undefined; // fresh plan opens on "All days"
       haiq.wiz = 0;
       renderAll();
       openScreen("tripScreen");
@@ -4065,12 +4065,19 @@ function planStopsHtml(k) {
 function overviewDay(k) {
   const tp = dayPlan(state.plan[k]);
   const names = tp.stops.map((st) => placeLabel(st.entity));
-  return `<button class="lp-ov" data-plan-day="${k}"><span class="lp-ov-top"><i style="background:${dayColor(k)}"></i>${escapeHtml(dayPill(k))}</span><b>${escapeHtml(ruDayTitle(state.plan[k].title))}</b><span class="lp-ov-ph">${tp.stops
-    .slice(0, 4)
-    .map((st) => img(st.entity))
-    .join(
-      "",
-    )}</span><small>${names.length ? escapeHtml(names.join(" · ")) : ht("Free day — tap to add places", "Свободный день — нажмите, чтобы добавить места")}</small></button>`;
+  return `<button class="lp-ov" data-plan-day="${k}"><span class="lp-ov-top"><i style="background:${dayColor(k)}"></i>${escapeHtml(dayPill(k))}</span><b>${escapeHtml(ruDayTitle(state.plan[k].title))}</b>${
+    names.length
+      ? `<small>${escapeHtml(names.join(" → "))}</small><span class="lp-ov-ph">${tp.stops
+          .slice(0, 3)
+          .map((st) => img(st.entity))
+          .join("")}</span>`
+      : `<small>${ht("Free day — tap to add places", "Свободный день — нажмите, чтобы добавить места")}</small>`
+  }</button>`;
+}
+// "My plan" opens on "All days" when the trip has more than one day. Once the user picks
+// a day (haiq.planTab = "day") the tab keeps it for the rest of the session.
+function planViewMode(n = state.plan.length) {
+  return haiq.planTab || (n > 1 ? "overview" : "day");
 }
 function dayTotalLine(k) {
   const tp = dayPlan(state.plan[k]);
@@ -4136,7 +4143,7 @@ function renderHaiqPlan() {
   }
   const n = state.plan.length;
   const i = Math.min(haiq.planDay ?? currentDayIndex(), n - 1);
-  const all = haiq.planTab === "overview";
+  const all = planViewMode(n) === "overview";
   const title =
     (state.planner.region || "daytrips") === "yerevan"
       ? ht("Yerevan", "Ереван")
@@ -4153,7 +4160,7 @@ function renderHaiqPlan() {
     .join("");
   const saved = state.saved.map(getEntityById).filter(Boolean);
   root.innerHTML = `
-    <div class="pp-map-wrap${haiq.mapBig ? " big" : ""}"><div id="planMap" class="wl-map"></div><button class="lp-map-btn" data-map-toggle aria-label="${ht("Bigger map", "Карта крупнее")}">${haiq.mapBig ? "↙" : "⤢"}</button></div>
+    <div class="pp-map-wrap${haiq.mapBig ? " big" : all ? " ov" : ""}"><div id="planMap" class="wl-map"></div><button class="lp-map-btn" data-map-toggle aria-label="${ht("Bigger map", "Карта крупнее")}">${haiq.mapBig ? "↙" : "⤢"}</button></div>
     <div class="pp lp"><span class="lp-handle" data-sheet-drag aria-hidden="true"></span>
       ${state.userBuilt ? "" : `<button class="pp-sample" data-wiz-start>✨ ${ht("This is a sample. Build your own →", "Это пример. Соберите свой →")}</button>`}
       <div class="lp-head"><div><h1 class="pp-h1">${ht(`${title}: ${n} ${n === 1 ? "day" : "days"}`, `${title}: ${n} ${n === 1 ? "день" : n < 5 ? "дня" : "дней"}`)}</h1><p class="pp-sub">${escapeHtml(range)}</p></div><div class="lp-head-btns"><button class="lp-ara" data-plan-ara aria-label="${ht("Ask Arev", "Спросить Арева")}">✨ ${ht("Arev", "Арев")}</button><button class="lp-icon" data-plan-share aria-label="${ht("Share", "Поделиться")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7h14v-7"/></svg></button><button class="lp-icon" data-wiz-start aria-label="${ht("Change", "Изменить")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/></svg></button></div></div>
@@ -4346,7 +4353,7 @@ function setMapBig(big) {
 function renderPlanMapOnly() {
   const n = state.plan.length;
   const i = Math.min(haiq.planDay ?? currentDayIndex(), n - 1);
-  if (haiq.planTab !== "day") drawTripMap();
+  if (planViewMode(n) === "overview") drawTripMap();
   else drawPlanMap(dayPlan(state.plan[i]), dayColor(i));
 }
 document.addEventListener("pointerdown", (ev) => {
