@@ -411,13 +411,11 @@ test("My plan opens on All days when the trip has >1 day and keeps the chosen da
   assert.ok(pick("renderPlanMapOnly").includes('planViewMode(n) === "overview"'));
 });
 
-test("My plan day card: arrows between places, up to 3 photos of 56px, map ~200px on All days", () => {
-  const body = pick("overviewDay");
-  assert.ok(body.includes('join(" → ")'));
-  assert.ok(body.includes(".slice(0, 3)"));
+test("My plan day card: 220px photo block, 1 big + 2 small, no map on top", () => {
   const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
-  assert.match(css, /\.lp-ov-ph img \{[^}]*width: 56px;[^}]*height: 56px/);
-  assert.match(css, /\.pp-map-wrap\.ov:not\(\.big\) \{\s*height: calc\(200px/);
+  assert.match(css, /\.lp-ov \.lp-ov-ph \{[^}]*height: 220px/);
+  assert.ok(!pick("renderHaiqPlan").includes("pp-map-wrap"));
+  assert.ok(pick("renderHaiqPlan").includes("data-map-open"));
 });
 
 test("Near me: never shows 'Open' together with 'Closed' hours", () => {
@@ -480,4 +478,65 @@ test("Places enrichment: nothing at launch, one request on first card open, none
   assert.equal(calls, 1);
   await vm.runInContext("loadPlaceEnrichment(esim)", ctx);
   assert.equal(calls, 1);
+});
+
+test("All days: a day's photo block is 1 big + up to 2 small, places without a photo are skipped", () => {
+  const ctx = {
+    googleFor: () => null,
+    places: [
+      { id: "a", image: "a.jpg" },
+      { id: "r1" }, // restaurant without a photo
+      { id: "b", image: "b.jpg" },
+      { id: "c", image: "c.jpg" },
+      { id: "d", image: "d.jpg" },
+    ],
+    none: [{ id: "r2" }],
+  };
+  vm.runInNewContext(
+    `${pick("hasRealPhoto")}; ${pick("dayPhotoStops")};
+     x = dayPhotoStops(places).map((e) => e.id); y = dayPhotoStops(none);`,
+    ctx,
+  );
+  assert.deepEqual([...ctx.x], ["a", "b", "c"]);
+  assert.equal(ctx.y.length, 0);
+});
+
+test("All days: the day block has date line, 20px title and a timed place list; no photo block without photos", () => {
+  assert.match(source, /<ul class="lp-ov-list">/);
+  assert.match(source, /<span>\$\{clock\(st\.arrive\)\}<\/span>/);
+  const ctx = {};
+  vm.runInNewContext(
+    `${pick("dayPhotoBlock")}; e = dayPhotoBlock([]);`,
+    Object.assign(ctx, { dayPhotoStops: () => [], img: () => "" }),
+  );
+  assert.equal(ctx.e, "");
+});
+
+test("a finished trip: «Эта поездка уже прошла» + «Выбрать новые даты», not shown as today", () => {
+  const run = (start, days) => {
+    const ctx = {
+      state: { plan: new Array(days).fill({}), startDate: start },
+      armeniaToday: () => new Date("2026-12-27T00:00:00Z"),
+      haiq: { lang: "ru" },
+    };
+    ctx.tripStart = () =>
+      ctx.state.startDate ? new Date(`${ctx.state.startDate}T00:00:00Z`) : null;
+    ctx.ht = (en, ru) => (ctx.haiq.lang === "ru" ? ru : en);
+    vm.runInNewContext(
+      `${pick("tripPhase")}; ${pick("isTripComplete")}; ${pick("pastTripCardHtml")};
+       phase = tripPhase(); over = isTripComplete(); html = pastTripCardHtml();`,
+      ctx,
+    );
+    return ctx;
+  };
+  const past = run("2026-12-10", 3);
+  assert.equal(past.over, true);
+  assert.match(past.html, /Эта поездка уже прошла/);
+  assert.match(past.html, /Выбрать новые даты/);
+  assert.match(past.html, /data-wiz-start/);
+  assert.equal(run("2026-12-26", 3).over, false); // still live
+  assert.equal(run("2026-12-29", 3).over, false); // starts in the future
+  // Today shows the card instead of the past day; My plan shows it under the header
+  assert.match(source, /const plan = isTripComplete\(\)\s*\? pastTripCardHtml\(\)/);
+  assert.match(source, /\$\{isTripComplete\(\) \? pastTripCardHtml\(\) : ""\}/);
 });
