@@ -540,3 +540,50 @@ test("a finished trip: «Эта поездка уже прошла» + «Выб�
   assert.match(source, /const plan = isTripComplete\(\)\s*\? pastTripCardHtml\(\)/);
   assert.match(source, /\$\{isTripComplete\(\) \? pastTripCardHtml\(\) : ""\}/);
 });
+
+test("map tiles failing: fallback shows text and Google/Yandex links, only after 3 errors with no tile loaded", () => {
+  const handlers = {};
+  const host = {
+    html: "",
+    querySelector(sel) {
+      return this.html.includes(sel.slice(1)) ? {} : null;
+    },
+    insertAdjacentHTML(_w, h) {
+      this.html += h;
+    },
+  };
+  const layer = {
+    on: (n, f) => (handlers[n] = f),
+    _map: { getContainer: () => host, getCenter: () => ({ lat: 40.18, lng: 44.51 }) },
+  };
+  const ctx = { layer, ht: (en) => en, out: null };
+  vm.runInNewContext(
+    `${pick("tileFallbackHtml")}; ${pick("watchTiles")}; out = watchTiles(layer);`,
+    ctx,
+  );
+  handlers.tileerror();
+  handlers.tileerror();
+  assert.equal(host.html, "");
+  handlers.tileerror();
+  handlers.tileerror();
+  assert.equal(host.html.match(/tile-fallback"/g).length, 1);
+  assert.ok(host.html.includes("google.com/maps/search/?api=1&query=40.18,44.51"));
+  assert.ok(host.html.includes("yandex.com/maps/?ll=44.51,40.18"));
+  // once a tile loaded, errors do not trigger it
+  const h2 = {};
+  const host2 = {
+    html: "",
+    querySelector: () => null,
+    insertAdjacentHTML() {
+      this.html = "x";
+    },
+  };
+  ctx.layer = {
+    on: (n, f) => (h2[n] = f),
+    _map: { getContainer: () => host2, getCenter: () => ({ lat: 1, lng: 2 }) },
+  };
+  vm.runInNewContext("watchTiles(layer)", ctx);
+  h2.tileload();
+  for (let i = 0; i < 5; i++) h2.tileerror();
+  assert.equal(host2.html, "");
+});

@@ -1982,10 +1982,12 @@ async function ensureMap() {
       [BASE.lat, BASE.lng],
       10,
     );
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 18,
-      attribution: "&copy; OpenStreetMap contributors",
-    }).addTo(leafletMap);
+    watchTiles(
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution: "&copy; OpenStreetMap contributors",
+      }),
+    ).addTo(leafletMap);
     mapLayer = L.layerGroup().addTo(leafletMap);
     leafletMap.on("click", () => {
       if (state.selectedStop || state.preview) {
@@ -3941,10 +3943,34 @@ function drawPlanMap(tp, color = "#6e1b2d") {
 const DAY_COLORS = ["#6E1B2D", "#B45309", "#1F4E79", "#3F7A55", "#7C5CBF", "#0E7490", "#9D174D"];
 // Standard OpenStreetMap tiles (no key needed), shown in true colours (no sepia filter).
 const planTiles = () =>
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: "&copy; OpenStreetMap",
+  watchTiles(
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap",
+    }),
+  );
+// Fallback when tiles do not load (e.g. OSM blocks the app): text + links instead of a grey box.
+function tileFallbackHtml(lat, lng) {
+  const g = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+  const y = `https://yandex.com/maps/?ll=${lng},${lat}&z=12`;
+  return `<div class="tile-fallback"><p>${ht("The map picture could not load. Open the area in a map app:", "Не удалось загрузить карту. Откройте этот район в приложении карт:")}</p><a href="${g}" target="_blank" rel="noopener">Google Maps</a><a href="${y}" target="_blank" rel="noopener">${ht("Yandex Maps", "Яндекс Карты")}</a></div>`;
+}
+function watchTiles(layer) {
+  let ok = 0;
+  let bad = 0;
+  layer.on("tileload", () => {
+    ok++;
   });
+  layer.on("tileerror", () => {
+    bad++;
+    const host = layer._map && layer._map.getContainer();
+    if (ok === 0 && bad >= 3 && host && !host.querySelector(".tile-fallback")) {
+      const c = layer._map.getCenter();
+      host.insertAdjacentHTML("beforeend", tileFallbackHtml(c.lat, c.lng));
+    }
+  });
+  return layer;
+}
 const safeTop = () =>
   parseInt(getComputedStyle(document.documentElement).getPropertyValue("--safe-t")) || 0;
 function drawTripMap() {
