@@ -3807,6 +3807,7 @@ main {
   gap: 10px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  scroll-padding: 0 20px;
   margin: 0 -20px;
   padding: 0 20px 4px;
   scrollbar-width: none;
@@ -7677,9 +7678,7 @@ html.wiz-mode #plannerRoot {
   font-weight: 600;
 }
 .near-text .photo-credit {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .t2-main-card {

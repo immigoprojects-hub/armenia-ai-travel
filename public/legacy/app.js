@@ -3162,7 +3162,7 @@ const TOUR_ROUTES = [
   ],
 ];
 function tourPhoto(id) {
-  if (/^https:/.test(id || ""))
+  if (/^(https:|\/assets\/)/.test(id || ""))
     return `<img src="${id}" alt="" width="200" height="200" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tour-ph',textContent:'🧭'}))">`;
   const e = id && getEntityById(id);
   return e
@@ -3278,16 +3278,19 @@ const exploreCache = {};
 function moneyTipTemplate() {
   return `<article class="money-tip"><h3>${ht("Paying in Armenia", "Как платить в Армении")}</h3><ul><li>${ht("Visa / Mastercard issued in Russia do not work in Armenia.", "Российские Visa и Mastercard в Армении не работают.")}</li><li>${ht("Mir cards work only at VTB Bank Armenia ATMs and terminals.", "Карты «Мир» работают только в банкоматах и терминалах ВТБ Армения.")}</li><li>${ht("Carry some dram (AMD) in cash for markets, small cafés and the regions.", "Держите наличные драмы для рынков, небольших кафе и поездок по регионам.")}</li></ul><small>${ht("Rules change — check with your bank before the trip.", "Правила меняются — уточните в своём банке перед поездкой.")}</small></article>`;
 }
-function todayHoursText(hours) {
+function todayHoursText(hours, openNow) {
   if (!Array.isArray(hours) || hours.length !== 7) return "";
-  return String(hours[(new Date().getDay() + 6) % 7] || "").replace(/^[^:]+:\s*/, "");
+  // Hours are listed Monday first; the day is taken in Armenia, not on the phone.
+  const text = String(hours[(armeniaToday().getUTCDay() + 6) % 7] || "").replace(/^[^:]+:\s*/, "");
+  // Google's live status can disagree with the weekly hours: never print "Open · Closed".
+  return openNow === true && /^(closed|закрыто)$/i.test(text.trim()) ? "" : text;
 }
 function nearRowHtml(p, icon = "📍") {
   const mins = Math.max(1, Math.round((p.km / 4.5) * 60));
   const dist = `${fmtDist(p.km)} · ${ht(`~${mins} min`, `~${mins} мин`)}`;
   const rating =
     p.rating && (p.reviews || 0) >= 10 ? ` · ★ ${p.rating.toFixed(1)} (${p.reviews})` : "";
-  const hours = todayHoursText(p.hours);
+  const hours = todayHoursText(p.hours, p.openNow);
   const state =
     p.openNow === true
       ? `<b class="open">${ht("Open", "Открыто")}</b>`
@@ -3317,7 +3320,7 @@ function explorePlaceTemplate(p, icon = "📍") {
       : p.openNow === false
         ? `<b class="closed">${ht("Closed now", "Закрыто")}</b>`
         : "";
-  const hours = todayHoursText(p.hours);
+  const hours = todayHoursText(p.hours, p.openNow);
   const rating =
     p.rating && (p.reviews || 0) >= 10
       ? `★ ${p.rating.toFixed(1)} <small>(${p.reviews})</small>`

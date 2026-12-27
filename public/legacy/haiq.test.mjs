@@ -419,3 +419,25 @@ test("My plan day card: arrows between places, up to 3 photos of 56px, map ~200p
   assert.match(css, /\.lp-ov-ph img \{[^}]*width: 56px;[^}]*height: 56px/);
   assert.match(css, /\.pp-map-wrap\.ov:not\(\.big\) \{\s*height: calc\(200px/);
 });
+
+test("Near me: never shows 'Open' together with 'Closed' hours", () => {
+  const src = readFileSync(new URL("./app.js", import.meta.url), "utf8");
+  const fn = src.match(/function todayHoursText[\s\S]*?\n}/)[0];
+  const f = new Function("armeniaToday", `${fn}; return todayHoursText;`)(
+    () => new Date("2026-12-27T00:00:00Z"), // Sunday
+  );
+  const week = [...Array(6).fill("День: 10:00–20:00"), "воскресенье: Закрыто"];
+  assert.equal(f(week, true), "");
+  assert.equal(f(week, false), "Закрыто");
+  assert.equal(f([...Array(6).fill("x: y"), "Sunday: 9:00–18:00"], true), "9:00–18:00");
+});
+
+test("Book: a tour photo given as a local file is drawn, not replaced with the placeholder", () => {
+  const fn = source.match(/function tourPhoto[\s\S]*?\n}/)[0];
+  const f = new Function("getEntityById", `${fn}; return tourPhoto;`)(() => null);
+  assert.match(
+    f("/assets/echmiadzin-cathedral.jpg"),
+    /^<img src="\/assets\/echmiadzin-cathedral\.jpg"/,
+  );
+  assert.match(f("no-such-place"), /tour-ph/);
+});
