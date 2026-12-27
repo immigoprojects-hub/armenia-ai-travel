@@ -245,7 +245,7 @@ export const Route = createFileRoute("/api/public/places-enrichment")({
   },
 });
 
-async function enrichPlaces(request: Request): Promise<Response> {
+export async function enrichPlaces(request: Request): Promise<Response> {
   const rejected = guardRequest(request, 8);
   if (rejected) return rejected;
   const apiKey = process.env["GOOGLE_MAPS_API_KEY"];
@@ -259,8 +259,11 @@ async function enrichPlaces(request: Request): Promise<Response> {
 
   try {
     const parsed = (await request.json()) as { entities?: Entity[] };
-    const requested = Array.isArray(parsed?.entities) ? parsed.entities.slice(0, 30) : [];
-    const entities = [...new Set(requested.map((e) => e?.id))]
+    const requested = Array.isArray(parsed?.entities) ? parsed.entities : [];
+    // One place per request: each one is a paid Google call and nothing is cached here.
+    const ids = [...new Set(requested.map((e) => e?.id))];
+    if (ids.length > 1) return json(400, { error: "One place per request." });
+    const entities = ids
       .map((id) => armeniaEntities.find((e) => e.id === id))
       .filter((e): e is NonNullable<typeof e> => Boolean(e));
     if (!entities.length) return json(400, { error: "No entities supplied." });

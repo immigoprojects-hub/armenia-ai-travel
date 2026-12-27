@@ -560,3 +560,42 @@ test("Routing: 410 and 502 from the provider become a 502 with provider_error, n
     );
   }
 });
+
+const placesCode = compile(
+  await readFile(new URL("../src/routes/api/public/places-enrichment.ts", import.meta.url), "utf8"),
+)
+  .replace(/import \{ createFileRoute \}[^\n]*\n/, "const createFileRoute = () => () => ({});\n")
+  .replace(
+    "../../../../public/legacy/entities.js",
+    new URL("../public/legacy/entities.js", import.meta.url).href,
+  )
+  .replace("../../../lib/api-guard.server", guard);
+const { enrichPlaces } = await import(uri(placesCode));
+
+test("Places enrichment takes one place per request (each is a paid Google call)", async () => {
+  const realFetch = globalThis.fetch;
+  const prevKey = process.env.GOOGLE_MAPS_API_KEY;
+  process.env.GOOGLE_MAPS_API_KEY = "test-key";
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ places: [] }), { status: 200 });
+  };
+  const mk = (ids) =>
+    new Request("https://example.com/api/public/places-enrichment", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-forwarded-for": "10.9.9.9" },
+      body: JSON.stringify({ entities: ids.map((id) => ({ id })) }),
+    });
+  try {
+    const ids = armeniaEntities.filter((e) => e.category !== "esim").map((e) => e.id);
+    assert.equal((await enrichPlaces(mk(ids.slice(0, 5)))).status, 400);
+    assert.equal(calls, 0);
+    assert.equal((await enrichPlaces(mk([ids[0]]))).status, 200);
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+    if (prevKey === undefined) delete process.env.GOOGLE_MAPS_API_KEY;
+    else process.env.GOOGLE_MAPS_API_KEY = prevKey;
+  }
+});
