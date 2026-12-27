@@ -4204,9 +4204,9 @@ function planStopsHtml(k) {
     })
     .join("");
 }
-// A place counts as "with a photo" only with a real one (Google or the catalogue), not a stock fallback.
+// A place counts as "with a photo" only with its own one (Google or our /assets), not a stock picture.
 function hasRealPhoto(e) {
-  return Boolean(googleFor(e)?.photos?.[0]?.url || e.image);
+  return Boolean(googleFor(e)?.photos?.[0]?.url || /^\/assets\//.test(e.image || ""));
 }
 // Up to 3 places with photos for a day block: 1 big + up to 2 small. Places without a photo
 // (most restaurants) are skipped, so they never leave an empty hole.
@@ -4233,9 +4233,19 @@ function overviewDay(k) {
 function isTripComplete() {
   return tripPhase() === "Trip complete";
 }
+// "Choose new dates": the same plan (order, own changes) starts on another day; nothing is rebuilt.
+function movePlanTo(iso) {
+  state.startDate = iso;
+  haiq.newDates = false;
+  haiq.planTab = undefined;
+  haiq.planDay = 0;
+  persistTrip();
+  renderAll();
+  openScreen("tripScreen");
+}
 // Shown in My plan and Today when the trip dates are in the past; places stay saved.
 function pastTripCardHtml() {
-  return `<section class="lp-past"><h2>${ht("This trip is already over", "Эта поездка уже прошла")}</h2><p>${ht("Your places are saved. Pick new dates to plan another trip.", "Ваши места сохранены. Выберите новые даты, чтобы спланировать новую поездку.")}</p><button class="lux-cta" data-wiz-start>${ht("Choose new dates", "Выбрать новые даты")}</button></section>`;
+  return `<section class="lp-past"><h2>${ht("This trip is already over", "Эта поездка уже прошла")}</h2><p>${ht("Your places are saved. Pick a new first day and the plan moves to it.", "Ваши места сохранены. Выберите новый первый день, и план перенесётся на эти даты.")}</p><button class="lux-cta" data-wiz-start data-new-dates>${ht("Choose new dates", "Выбрать новые даты")}</button></section>`;
 }
 // "My plan" opens on "All days" when the trip has more than one day. Once the user picks
 // a day (haiq.planTab = "day") the tab keeps it for the rest of the session.
@@ -4638,7 +4648,7 @@ function wizCalendar(p) {
     const f = (t, o) => new Date(t).toLocaleDateString(loc, { ...o, timeZone: "UTC" });
     picked = `<div class="lux-picked"><div><small>${ht("You picked", "Вы выбрали")}</small><b>${f(start, { day: "numeric", month: "short" })} – ${f(end, { day: "numeric", month: "long" })} · ${p.days} ${ht(p.days === 1 ? "day" : "days", p.days === 1 ? "день" : p.days < 5 ? "дня" : "дней")}</b></div><span>${ht("Tap a date to change", "Нажмите дату, чтобы изменить")}</span></div>`;
   }
-  return `<div class="lux-cal"><div class="lux-cal-head"><b>${title}</b><span><button data-cal-nav="-1" aria-label="‹">‹</button><button data-cal-nav="1" aria-label="›">›</button></span></div><div class="lux-cal-wd">${wd.map((w) => `<span>${w}</span>`).join("")}</div><div class="lux-cal-grid">${cells.join("")}</div></div>${picked || `<p class="lux-hint">${ht("Tap the first day, then the last (up to 7 days)", "Нажмите первый день, потом последний (до 7 дней)")}</p>`}`;
+  return `<div class="lux-cal"><div class="lux-cal-head"><b>${title}</b><span><button data-cal-nav="-1" aria-label="‹">‹</button><button data-cal-nav="1" aria-label="›">›</button></span></div><div class="lux-cal-wd">${wd.map((w) => `<span>${w}</span>`).join("")}</div><div class="lux-cal-grid">${cells.join("")}</div></div>${picked || (haiq.newDates ? "" : `<p class="lux-hint">${ht("Tap the first day, then the last (up to 7 days)", "Нажмите первый день, потом последний (до 7 дней)")}</p>`)}`;
 }
 // "What is this trip about?" — big chips, like Wanderlog's trip preferences.
 const TRIP_TOPICS = [
@@ -4702,7 +4712,10 @@ function renderWizard() {
   const step = Math.min(haiq.wiz || 0, 3);
   let body = "";
   let cta = "";
-  if (step === 0) {
+  if (step === 0 && haiq.newDates) {
+    body = `<h1>${ht("When does the trip start?", "Когда начнётся поездка?")}</h1><p class="bw-sub">${ht("Tap the first day. Your places stay as they are.", "Нажмите первый день. Места в плане не изменятся.")}</p>${wizCalendar(p)}`;
+    cta = `<button class="bw-cta" ${p.startDate ? "data-move-plan" : "disabled"}>${ht("Move my plan", "Перенести план")}</button>`;
+  } else if (step === 0) {
     body = `<h1>${ht("When are you in Armenia?", "Когда вы в Армении?")}</h1><p class="bw-sub">${ht("Tap the first day, then the last", "Нажмите первый день, потом последний")}</p>${wizCalendar(p)}`;
     cta = `<button class="bw-cta" data-wiz-next>${ht("Next", "Дальше")}</button><button class="bw-link" data-wiz-nodates>${ht("Not sure about dates yet", "Даты пока не знаю")}</button>`;
   } else if (step === 1) {
@@ -5114,8 +5127,8 @@ function renderHaiqBook() {
         : "";
     return `<div class="bk-head"><h2 class="bk-h2">${title[ru ? 1 : 0]}</h2>${all}</div><div class="tour-rail">${cards}</div>`;
   }).join("");
-  // Booking link with the trip dates, when the plan has them
-  const start = tripStart();
+  // Booking link with the trip dates, when the plan has them and they are not over
+  const start = isTripComplete() ? null : tripStart();
   const n = state.plan.length;
   const iso = (d) => d.toISOString().slice(0, 10);
   const stayUrl =
@@ -5329,7 +5342,10 @@ document.addEventListener("click", (e) => {
   if (b.dataset.calDay) {
     const t = Date.parse(b.dataset.calDay + "T00:00:00Z");
     const s0 = state.planner.startDate ? Date.parse(state.planner.startDate + "T00:00:00Z") : null;
-    if (haiq.calPending && s0 != null && t >= s0) {
+    if (haiq.newDates) {
+      state.planner.startDate = b.dataset.calDay;
+      state.planner.days = state.plan.length;
+    } else if (haiq.calPending && s0 != null && t >= s0) {
       state.planner.days = Math.min(7, Math.round((t - s0) / 86400000) + 1);
       haiq.calPending = false;
     } else {
@@ -5346,7 +5362,14 @@ document.addEventListener("click", (e) => {
     if (haiq.issuesOpen) $(".lux-issues")?.scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
+  if (b.hasAttribute("data-move-plan")) return movePlanTo(state.planner.startDate);
   if (b.hasAttribute("data-wiz-start")) {
+    haiq.newDates = b.hasAttribute("data-new-dates");
+    if (haiq.newDates) {
+      state.planner.startDate = "";
+      haiq.calMonth = null;
+      haiq.calPending = false;
+    }
     haiq.wiz = 0;
     haiq.catalogOpen = false;
     haiq.catalogDay = null;

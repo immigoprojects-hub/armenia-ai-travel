@@ -484,11 +484,12 @@ test("All days: a day's photo block is 1 big + up to 2 small, places without a p
   const ctx = {
     googleFor: () => null,
     places: [
-      { id: "a", image: "a.jpg" },
+      { id: "a", image: "/assets/a.jpg" },
       { id: "r1" }, // restaurant without a photo
-      { id: "b", image: "b.jpg" },
-      { id: "c", image: "c.jpg" },
-      { id: "d", image: "d.jpg" },
+      { id: "r3", image: "https://images.unsplash.com/x" }, // stock picture, not this place
+      { id: "b", image: "/assets/b.jpg" },
+      { id: "c", image: "/assets/c.jpg" },
+      { id: "d", image: "/assets/d.jpg" },
     ],
     none: [{ id: "r2" }],
   };
@@ -539,6 +540,24 @@ test("a finished trip: «Эта поездка уже прошла» + «Выб�
   // Today shows the card instead of the past day; My plan shows it under the header
   assert.match(source, /const plan = isTripComplete\(\)\s*\? pastTripCardHtml\(\)/);
   assert.match(source, /\$\{isTripComplete\(\) \? pastTripCardHtml\(\) : ""\}/);
+});
+
+test("choosing new dates moves the same plan and rebuilds nothing", () => {
+  const plan = [{ stops: ["mine", "garni-temple"] }, { stops: ["geghard-monastery"] }];
+  const ctx = {
+    state: { plan, startDate: "2026-12-10" },
+    haiq: { newDates: true },
+    saved: 0,
+    persistTrip: () => ctx.saved++,
+    renderAll() {},
+    openScreen() {},
+  };
+  vm.runInNewContext(`${pick("movePlanTo")}; movePlanTo("2027-01-10");`, ctx);
+  assert.equal(ctx.state.startDate, "2027-01-10");
+  assert.equal(ctx.state.plan, plan);
+  assert.deepEqual(plan[0].stops, ["mine", "garni-temple"]);
+  assert.equal(ctx.saved, 1);
+  assert.equal(ctx.haiq.newDates, false);
 });
 
 test("map tiles failing: fallback shows text and Google/Yandex links, only after 3 errors with no tile loaded", () => {

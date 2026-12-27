@@ -7856,6 +7856,12 @@ html.wiz-mode #plannerRoot {
   text-align: center;
 }
 
+/* My plan has no app header: keep the title below the iPhone clock and notch */
+.pp.lp {
+  margin-top: 0;
+  padding-top: calc(12px + var(--safe-t, 0px));
+  border-radius: 0;
+}
 /* Gnanq D1: My plan — no map on top, button row, full-screen map, "All days" cards with a 220px photo block */
 .lp-head {
   flex-wrap: nowrap;
@@ -7923,7 +7929,7 @@ html.wiz-mode #plannerRoot {
   color: #211d22;
 }
 .lp-past {
-  margin: 4px 0 14px;
+  margin: 14px 0;
   padding: 16px;
   border: 1px solid #e8dfd2;
   border-radius: 18px;
@@ -8021,8 +8027,9 @@ html.wiz-mode #plannerRoot {
   gap: 12px;
   padding: 24px;
   text-align: center;
-  background: var(--bg, #211d22);
-  color: var(--text, #fff);
+  background: #f7f2ea;
+  color: #211d22;
+  font-size: 16px;
 }
 .tile-fallback a {
   display: inline-flex;
@@ -8031,8 +8038,8 @@ html.wiz-mode #plannerRoot {
   min-height: 48px;
   padding: 0 20px;
   border-radius: 12px;
-  background: var(--accent, #6e1b2d);
-  color: #fff;
+  background: #6e1b2d;
+  color: #fff !important; /* Leaflet paints its links blue */
   font-size: 16px;
   text-decoration: none;
 }
