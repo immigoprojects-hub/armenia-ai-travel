@@ -3151,6 +3151,20 @@ function tourPhoto(id) {
     ? `<img src="${entityImage(e)}" ${imageFallbackAttr(e)} alt="" width="200" height="200" loading="lazy">`
     : `<span class="tour-ph" aria-hidden="true">🧭</span>`;
 }
+// One tour row: photo, name, duration, ONE main button (RU: Tripster, EN: GetYourGuide),
+// the other partner as a plain text link under it. No prices or ratings: we have none.
+function tourRowHtml(t, ru) {
+  const [main, other] = ru
+    ? [
+        ["Трипстер", t[4]],
+        ["GetYourGuide", t[3]],
+      ]
+    : [
+        ["GetYourGuide", t[3]],
+        ["Tripster (Russian)", t[4]],
+      ];
+  return `<article class="tour-row">${tourPhoto(t[0])}<div class="tour-body"><h3>${escapeHtml(t[1][ru ? 1 : 0])}</h3><p>${escapeHtml(t[2][ru ? 1 : 0])}</p><a class="bk-btn main" href="${main[1]}" target="_blank" rel="noreferrer">${main[0]} ↗</a><a class="tour-alt" href="${other[1]}" target="_blank" rel="noreferrer">${other[0]} ↗</a></div></article>`;
+}
 /* ---------- Near me: real places around the traveller (Google Places Nearby) ---------- */
 const nearCache = {};
 function distKm(a, b) {
@@ -4905,15 +4919,7 @@ function renderHaiqBook() {
   const card = (photo, title, meta, buttons) =>
     `<article class="bk-card"><div class="bk-ph">${photo}</div><div class="bk-body"><h3>${title}</h3><p>${meta}</p><div class="bk-btns">${buttons}</div></div></article>`;
   const ru = haiq.lang === "ru";
-  const tourLinks = (t) =>
-    (ru
-      ? [btn("Трипстер", t[4], true), btn("GetYourGuide", t[3])]
-      : [btn("GetYourGuide", t[3], true), btn("Tripster (Russian)", t[4])]
-    ).join("");
-  const tourRows = TOUR_ROUTES.map(
-    (t) =>
-      `<article class="tour-row">${tourPhoto(t[0])}<div><h3>${escapeHtml(t[1][ru ? 1 : 0])}</h3><p>${escapeHtml(t[2][ru ? 1 : 0])}</p><div class="bk-btns">${tourLinks(t)}</div></div></article>`,
-  ).join("");
+  const tourRows = TOUR_ROUTES.map((t) => tourRowHtml(t, ru)).join("");
   // Booking link with the trip dates, when the plan has them
   const start = tripStart();
   const n = state.plan.length;

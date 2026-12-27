@@ -248,3 +248,34 @@ test("Privacy and Support open in the app language", () => {
     assert.match(html, /haiq-lang/);
   }
 });
+
+test("Book tour row has exactly one main button: Tripster in RU, GetYourGuide in EN", () => {
+  const t = [
+    "id",
+    ["Tour", "Тур"],
+    ["~2 h", "~2 ч"],
+    "https://gyg.example/x",
+    "https://tripster.example/y",
+  ];
+  const run = (ru) => {
+    const ctx = { t, ru, tourPhoto: () => "<img>", escapeHtml: (x) => x };
+    vm.runInNewContext(`${pick("tourRowHtml")}; out = tourRowHtml(t, ru);`, ctx);
+    return ctx.out;
+  };
+  for (const [ru, label, url, other] of [
+    [true, "Трипстер", "https://tripster.example/y", "GetYourGuide"],
+    [false, "GetYourGuide", "https://gyg.example/x", "Tripster (Russian)"],
+  ]) {
+    const html = run(ru);
+    assert.equal((html.match(/class="bk-btn main"/g) || []).length, 1);
+    assert.equal((html.match(/class="bk-btn/g) || []).length, 1);
+    assert.match(html, new RegExp(`class="bk-btn main" href="${url}"[^>]*>${label} ↗`));
+    assert.match(html, new RegExp(`class="tour-alt"[^>]*>${other.replace(/[()]/g, "\\$&")} ↗`));
+    assert.doesNotMatch(html, /[$€₽]|★|\d+ reviews/);
+  }
+});
+
+test("Book buttons never wrap", () => {
+  const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
+  assert.match(css, /\.bk-btn,\s*\.tour-alt \{\s*white-space: nowrap;/);
+});

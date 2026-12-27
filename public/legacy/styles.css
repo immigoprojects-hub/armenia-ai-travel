@@ -7605,3 +7605,33 @@ html.wiz-mode #plannerRoot {
 .explore-links {
   gap: 14px;
 }
+
+/* Gnanq 7 (Book): buttons never wrap; tour row = 88px photo, one main button, partner link */
+.bk-btn,
+.tour-alt {
+  white-space: nowrap;
+}
+.bk-btn.main {
+  flex: 0 0 auto;
+}
+.tour-row > img,
+.tour-row .tour-ph {
+  width: 88px;
+  height: 88px;
+}
+.tour-row .tour-body {
+  min-width: 0;
+  flex: 1;
+}
+.tour-row .tour-body .bk-btn.main {
+  margin-top: 8px;
+}
+.tour-row .tour-alt {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #6e1b2d;
+  text-decoration: underline;
+}
