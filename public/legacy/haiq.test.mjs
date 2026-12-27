@@ -342,12 +342,13 @@ test("Armenia highlights: 6 existing places with local photos, tap opens place c
     vm.runInNewContext(
       `${entitiesSrc}; const ht = (en, ru) => (haiq.lang === "ru" ? ru : en);
        const getEntityById = (id) => armeniaEntities.find((e) => e.id === id);
-       const entityImage = (e) => e.image; const imageFallbackAttr = () => "";
+       const entityImage = () => "https://google.example/photo.jpg"; const escapeHtml = (x) => x; const imageFallbackAttr = () => "";
        ${arr}; ${list}; out = armeniaHighlightsHtml();`,
       ctx,
     );
     assert.equal((ctx.out.match(/data-id="/g) || []).length, 6);
     assert.equal((ctx.out.match(/detail-button/g) || []).length, 6);
+    assert.ok(!ctx.out.includes("google.example"));
     assert.ok(!/src="https?:/.test(ctx.out));
     assert.match(ctx.out, lang === "ru" ? /Главное в Армении/ : /Armenia highlights/);
     for (const id of [

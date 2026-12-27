@@ -3041,7 +3041,7 @@ function armeniaHighlightsHtml() {
     .filter((c) => c.e && c.e.image)
     .map(
       ({ e, en, ru }) =>
-        `<button class="t2-card t2-main-card detail-button" data-id="${e.id}"><img src="${entityImage(e)}" ${imageFallbackAttr(e)} alt="" loading="lazy" width="400" height="300"><span class="t2-card-shade"></span><span class="t2-card-copy"><strong>${ht(en, ru)}</strong></span></button>`,
+        `<button class="t2-card t2-main-card detail-button" data-id="${e.id}"><img src="${escapeHtml(e.image)}" ${imageFallbackAttr(e)} alt="" loading="lazy" width="400" height="300"><span class="t2-card-shade"></span><span class="t2-card-copy"><strong>${ht(en, ru)}</strong></span></button>`,
     );
   if (!cards.length) return "";
   return `<section class="t2-section t2-main"><div class="t2-head t2-pad"><div><h2>${ht("Armenia highlights", "Главное в Армении")}</h2></div></div><div class="t2-cards">${cards.join("")}</div></section>`;
