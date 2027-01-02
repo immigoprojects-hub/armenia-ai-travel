@@ -8,7 +8,7 @@
   },
   "plugins": {
     "SystemBars": {
-      "style": "DARK"
+      "style": "LIGHT"
     }
   }
 }

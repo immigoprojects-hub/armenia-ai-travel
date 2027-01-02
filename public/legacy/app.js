@@ -132,125 +132,19 @@ const groupSize = {
   friends: 3,
   family: 4,
 };
-const imagePalettes = {
-  attractions: ["#401f25", "#8c3141", "#d99a52", "#f6e0b5"],
-  "restaurants-cafes": ["#2b211a", "#7b3f2f", "#c77a42", "#f4d7ad"],
-  hotels: ["#172836", "#2e6275", "#86aeb5", "#e0f0ec"],
-  tours: ["#17291f", "#24553f", "#7c9e62", "#e0e7c6"],
-  "car-rentals": ["#1b2228", "#465461", "#a6a091", "#efe4cf"],
-  esim: ["#20203a", "#4c4a80", "#90a5e6", "#e0e7ff"],
-};
-
-function hashString(value) {
-  return [...String(value)].reduce(
-    (hash, char) => ((hash << 5) - hash + char.charCodeAt(0)) | 0,
-    0,
+// No photo of the place itself: a plain tile with the category icon. Never a stock photo,
+// which would pass for the real restaurant or hotel.
+function placeholderKind(entity) {
+  const tags = entity.tags || [];
+  if (entity.category === "restaurants-cafes")
+    return tags.includes("wine") ? "wine" : tags.includes("cafe") ? "coffee" : "food";
+  return (
+    { hotels: "bed", tours: "compass", "car-rentals": "taxi", esim: "sim" }[entity.category] ||
+    "pin"
   );
 }
-
-function sceneKind(entity) {
-  if (entity.id?.includes("sevan")) return "lake";
-  if (entity.id?.includes("dilijan")) return "forest";
-  if (entity.id?.includes("tatev")) return "cliff";
-  if (entity.id?.includes("garni")) return "temple";
-  if (
-    entity.id?.includes("geghard") ||
-    entity.id?.includes("noravank") ||
-    entity.id?.includes("khor")
-  )
-    return "monastery";
-  if (entity.category === "restaurants-cafes")
-    return entity.tags.includes("wine") ? "wine" : "restaurant";
-  if (entity.category === "hotels") return "hotel";
-  if (entity.category === "tours") return "tour";
-  if (entity.category === "car-rentals") return "car";
-  if (entity.category === "esim") return "phone";
-  return "city";
-}
-
-function svgDataUri(svg) {
-  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-}
-
-function localTravelImage(entity, variant = "card") {
-  const [ink, dark, mid, light] = imagePalettes[entity.category] || imagePalettes.attractions;
-  const isHero = variant === "hero";
-  const width = isHero ? 1200 : 900;
-  const height = isHero ? 650 : 560;
-  const hash = Math.abs(hashString(entity.id || entity.name || "armenia"));
-  const sunX = width * (0.62 + (hash % 22) / 100);
-  const sunY = height * (0.12 + (hash % 13) / 100);
-  const scene = isHero ? "hero" : sceneKind(entity);
-  const templeX = width * (0.42 + (hash % 16) / 100);
-  const svgScene = {
-    hero: `
-      <path d="M0 ${height * 0.5} C ${width * 0.22} ${height * 0.34}, ${width * 0.32} ${height * 0.42}, ${width * 0.48} ${height * 0.22} C ${width * 0.65} ${height * 0.45}, ${width * 0.78} ${height * 0.31}, ${width} ${height * 0.48} L ${width} ${height} L 0 ${height} Z" fill="#f8ead2" opacity=".82"/>
-      <g fill="#fff7e9" opacity=".78"><rect x="${width * 0.08}" y="${height * 0.58}" width="96" height="150" rx="14"/><rect x="${width * 0.19}" y="${height * 0.53}" width="74" height="184" rx="14"/><rect x="${width * 0.3}" y="${height * 0.62}" width="132" height="120" rx="14"/></g>
-      <path d="M0 ${height * 0.76} C ${width * 0.2} ${height * 0.7}, ${width * 0.34} ${height * 0.82}, ${width * 0.54} ${height * 0.74} C ${width * 0.72} ${height * 0.66}, ${width * 0.84} ${height * 0.78}, ${width} ${height * 0.7} L ${width} ${height} L 0 ${height} Z" fill="${ink}" opacity=".44"/>`,
-    city: `
-      <g fill="#fff3df" opacity=".8"><rect x="${width * 0.12}" y="${height * 0.52}" width="92" height="170" rx="10"/><rect x="${width * 0.25}" y="${height * 0.46}" width="72" height="212" rx="10"/><rect x="${width * 0.36}" y="${height * 0.56}" width="146" height="135" rx="10"/><rect x="${width * 0.57}" y="${height * 0.5}" width="82" height="175" rx="10"/></g>
-      <path d="M0 ${height * 0.78} L ${width} ${height * 0.68} L ${width} ${height} L 0 ${height} Z" fill="${ink}" opacity=".4"/>`,
-    temple: `
-      <path d="M${templeX - 145} ${height * 0.68} L${templeX} ${height * 0.42} L${templeX + 145} ${height * 0.68} Z" fill="#fff3df" opacity=".82"/>
-      <g fill="${ink}" opacity=".52">${[0, 1, 2, 3, 4].map((i) => `<rect x="${templeX - 105 + i * 52}" y="${height * 0.66}" width="20" height="116" rx="4"/>`).join("")}</g>
-      <rect x="${templeX - 134}" y="${height * 0.76}" width="268" height="24" rx="8" fill="#fff3df" opacity=".8"/>`,
-    monastery: `
-      <path d="M0 ${height * 0.65} C ${width * 0.25} ${height * 0.48}, ${width * 0.38} ${height * 0.58}, ${width * 0.56} ${height * 0.38} C ${width * 0.72} ${height * 0.6}, ${width * 0.82} ${height * 0.5}, ${width} ${height * 0.62} L${width} ${height} L0 ${height}Z" fill="#fff0dc" opacity=".6"/>
-      <g fill="${ink}" opacity=".58"><rect x="${width * 0.37}" y="${height * 0.58}" width="160" height="150" rx="14"/><path d="M${width * 0.37} ${height * 0.58} L${width * 0.45} ${height * 0.42} L${width * 0.55} ${height * 0.58}Z"/><rect x="${width * 0.47}" y="${height * 0.47}" width="36" height="92" rx="10"/></g>`,
-    lake: `
-      <path d="M0 ${height * 0.48} C ${width * 0.18} ${height * 0.36}, ${width * 0.28} ${height * 0.42}, ${width * 0.43} ${height * 0.32} C ${width * 0.6} ${height * 0.46}, ${width * 0.74} ${height * 0.36}, ${width} ${height * 0.5} L${width} ${height} L0 ${height}Z" fill="#fff5e0" opacity=".72"/>
-      <path d="M0 ${height * 0.68} C ${width * 0.2} ${height * 0.62}, ${width * 0.34} ${height * 0.74}, ${width * 0.52} ${height * 0.66} C ${width * 0.68} ${height * 0.6}, ${width * 0.84} ${height * 0.72}, ${width} ${height * 0.64} L${width} ${height} L0 ${height}Z" fill="#e6fbff" opacity=".72"/>`,
-    forest: `
-      ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<path d="M${width * (0.12 + i * 0.12)} ${height * 0.36} l${-48 - i * 3} ${height * 0.36} h${96 + i * 6}Z" fill="${i % 2 ? ink : dark}" opacity=".48"/>`).join("")}
-      <path d="M0 ${height * 0.78} C ${width * 0.28} ${height * 0.7}, ${width * 0.5} ${height * 0.86}, ${width} ${height * 0.72} L${width} ${height} L0 ${height}Z" fill="${ink}" opacity=".42"/>`,
-    cliff: `
-      <path d="M0 ${height * 0.58} C ${width * 0.22} ${height * 0.5}, ${width * 0.32} ${height * 0.38}, ${width * 0.48} ${height * 0.5} C ${width * 0.64} ${height * 0.62}, ${width * 0.75} ${height * 0.44}, ${width} ${height * 0.56} L${width} ${height} L0 ${height}Z" fill="#f6e6cc" opacity=".7"/>
-      <path d="M${width * 0.58} ${height * 0.56} l80 54 v112 h-166 v-112z" fill="${ink}" opacity=".58"/><rect x="${width * 0.62}" y="${height * 0.64}" width="26" height="72" rx="10" fill="#fff7e9" opacity=".42"/>`,
-    restaurant: `
-      <rect x="${width * 0.08}" y="${height * 0.36}" width="${width * 0.84}" height="${height * 0.48}" rx="34" fill="#fff2dd" opacity=".52"/>
-      <circle cx="${width * 0.32}" cy="${height * 0.58}" r="82" fill="${ink}" opacity=".36"/><circle cx="${width * 0.32}" cy="${height * 0.58}" r="54" fill="#fffdf8" opacity=".58"/>
-      <rect x="${width * 0.56}" y="${height * 0.5}" width="190" height="28" rx="14" fill="${ink}" opacity=".46"/><rect x="${width * 0.58}" y="${height * 0.58}" width="150" height="22" rx="11" fill="${ink}" opacity=".34"/>`,
-    wine: `
-      <path d="M${width * 0.38} ${height * 0.34} C ${width * 0.33} ${height * 0.48}, ${width * 0.36} ${height * 0.58}, ${width * 0.45} ${height * 0.62} v116 h-42 v28 h126 v-28 h-42 v-116 c${width * 0.09} -${height * 0.04}, ${width * 0.12} -${height * 0.14}, ${width * 0.07} -${height * 0.28}Z" fill="#fff5e7" opacity=".72"/>
-      <rect x="${width * 0.58}" y="${height * 0.44}" width="58" height="230" rx="20" fill="${ink}" opacity=".5"/><rect x="${width * 0.59}" y="${height * 0.38}" width="36" height="72" rx="12" fill="${ink}" opacity=".5"/>`,
-    hotel: `
-      <rect x="${width * 0.18}" y="${height * 0.34}" width="${width * 0.64}" height="${height * 0.42}" rx="28" fill="#fff9eb" opacity=".58"/>
-      ${[0, 1, 2].map((row) => [0, 1, 2, 3].map((col) => `<rect x="${width * 0.25 + col * 95}" y="${height * 0.42 + row * 62}" width="44" height="34" rx="8" fill="${ink}" opacity=".34"/>`).join("")).join("")}
-      <rect x="${width * 0.45}" y="${height * 0.62}" width="90" height="82" rx="18" fill="${ink}" opacity=".42"/>`,
-    tour: `
-      <path d="M${width * 0.22} ${height} C ${width * 0.38} ${height * 0.75}, ${width * 0.52} ${height * 0.62}, ${width * 0.78} ${height * 0.48}" fill="none" stroke="#fff8e9" stroke-width="78" stroke-linecap="round" opacity=".72"/>
-      <path d="M${width * 0.28} ${height} C ${width * 0.42} ${height * 0.77}, ${width * 0.55} ${height * 0.64}, ${width * 0.8} ${height * 0.5}" fill="none" stroke="${ink}" stroke-width="7" stroke-dasharray="24 22" opacity=".42"/>
-      <rect x="${width * 0.25}" y="${height * 0.47}" width="210" height="86" rx="24" fill="${ink}" opacity=".54"/><circle cx="${width * 0.31}" cy="${height * 0.64}" r="24" fill="#fff8e9" opacity=".72"/><circle cx="${width * 0.47}" cy="${height * 0.64}" r="24" fill="#fff8e9" opacity=".72"/>`,
-    car: `
-      <path d="M0 ${height * 0.72} C ${width * 0.22} ${height * 0.62}, ${width * 0.34} ${height * 0.78}, ${width * 0.55} ${height * 0.68} C ${width * 0.72} ${height * 0.6}, ${width * 0.82} ${height * 0.72}, ${width} ${height * 0.62} L${width} ${height} L0 ${height}Z" fill="#fff5e4" opacity=".5"/>
-      <rect x="${width * 0.24}" y="${height * 0.48}" width="360" height="112" rx="34" fill="${ink}" opacity=".58"/><path d="M${width * 0.32} ${height * 0.48} l62 -70 h150 l72 70Z" fill="${ink}" opacity=".48"/><circle cx="${width * 0.34}" cy="${height * 0.64}" r="30" fill="#fff8e9" opacity=".7"/><circle cx="${width * 0.58}" cy="${height * 0.64}" r="30" fill="#fff8e9" opacity=".7"/>`,
-    phone: `
-      <rect x="${width * 0.36}" y="${height * 0.22}" width="250" height="390" rx="44" fill="#fff8ff" opacity=".68"/><rect x="${width * 0.4}" y="${height * 0.3}" width="178" height="250" rx="26" fill="${ink}" opacity=".35"/>
-      <g fill="none" stroke="#fff8ff" stroke-width="10" opacity=".8"><path d="M${width * 0.18} ${height * 0.48} q${width * 0.16} -${height * 0.18} ${width * 0.32} 0"/><path d="M${width * 0.58} ${height * 0.48} q${width * 0.16} -${height * 0.18} ${width * 0.32} 0"/></g>`,
-  }[scene];
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="${light}"/>
-          <stop offset="0.5" stop-color="${mid}"/>
-          <stop offset="1" stop-color="${dark}"/>
-        </linearGradient>
-        <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#ffffff" stop-opacity="0.08"/>
-          <stop offset="0.58" stop-color="#17201d" stop-opacity="0.04"/>
-          <stop offset="1" stop-color="#17201d" stop-opacity="0.38"/>
-        </linearGradient>
-        <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .08"/></feComponentTransfer></filter>
-      </defs>
-      <rect width="${width}" height="${height}" fill="url(#sky)"/>
-      <circle cx="${sunX}" cy="${sunY}" r="${height * 0.11}" fill="#fff6d7" opacity="0.72"/>
-      ${svgScene}
-      <rect width="${width}" height="${height}" fill="url(#shade)"/>
-      <rect width="${width}" height="${height}" filter="url(#grain)" opacity=".55"/>
-    </svg>
-  `;
-  return svgDataUri(svg);
+function localTravelImage(entity) {
+  return `/legacy/ic/ph-${placeholderKind(entity)}.webp`;
 }
 
 function escapeHtml(value) {
@@ -270,19 +164,19 @@ function entityCoordinates(entity) {
   return googleFor(entity)?.coordinates || entity.coordinates;
 }
 
-function entityImage(entity, variant = "card") {
+function entityImage(entity) {
   const google = googleFor(entity);
-  return apiUrl(google?.photos?.[0]?.url) || entity.image || localTravelImage(entity, variant);
+  return apiUrl(google?.photos?.[0]?.url) || entity.image || localTravelImage(entity);
 }
 
-function imageFallbackAttr(entity, variant = "card") {
-  return `onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='${escapeHtml(entity.image || localTravelImage(entity, variant))}'}else{this.onerror=null;this.src='${localTravelImage(entity, variant)}'}"`;
+function imageFallbackAttr(entity) {
+  return `onerror="if(!this.dataset.fallback){this.dataset.fallback='1';this.src='${escapeHtml(entity.image || localTravelImage(entity))}'}else{this.onerror=null;this.src='${localTravelImage(entity)}'}"`;
 }
 
 function entityGallery(entity) {
   const google = googleFor(entity);
   const photos = google?.photos?.length ? google.photos.map((photo) => apiUrl(photo.url)) : [];
-  return photos.length ? photos : [entity.image || localTravelImage(entity, "detail")];
+  return photos.length ? photos : [entity.image || localTravelImage(entity)];
 }
 
 function addressText(entity) {
@@ -1367,8 +1261,8 @@ const ICON = {
   tag: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12.5V4h8.5l8.5 8.5-8.5 8.5-8.5-8.5Z"/><circle cx="8" cy="8.5" r="1.4"/></svg>`,
   clock: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>`,
 };
-function img(entity, cls = "", variant = "card") {
-  return `<img class="${cls}" src="${entityImage(entity, variant)}" alt="${escapeHtml(entity.name)}" loading="lazy" ${imageFallbackAttr(entity, variant)} />`;
+function img(entity, cls = "") {
+  return `<img class="${cls}" src="${entityImage(entity)}" alt="${escapeHtml(entity.name)}" loading="lazy" ${imageFallbackAttr(entity)} />`;
 }
 function statusChip(status) {
   return `<span class="status status-${status}">${STATUS_LABEL[status]}</span>`;
@@ -1418,7 +1312,7 @@ function renderToday() {
 
   root.innerHTML = `
     <section class="today-hero">
-      ${img(hero, "today-hero-img", "hero")}
+      ${img(hero, "today-hero-img")}
       <div class="today-hero-shade"></div>
       <div class="today-top">
         <span class="brand-mark">Armenia<em>AI</em></span>
@@ -2526,7 +2420,6 @@ function openEntityDetail(id) {
               `<small class="muted">Photo: <a href="${escapeHtml(author.uri || google.googleMapsUrl)}" target="_blank" rel="noreferrer">${escapeHtml(author.displayName || "Google Maps contributor")}</a></small>`,
           )
           .join("")}
-        ${!google && entity.image?.includes("unsplash.com") ? '<p class="muted">Illustrative photo · confirm details with the provider.</p>' : ""}
       </div>
       ${bookable || entity.category === "hotels" ? `<button class="status-line" data-toggle-booked="${entity.id}">Booking status ${statusChip(status)}<span class="muted">Your checklist only · ${status === "booked" ? "unmark" : "mark as booked"}</span></button>` : ""}
     </div>
@@ -4121,7 +4014,7 @@ function planOverviewHtml() {
         d.driveLevel === "none"
           ? `${ico("walk")} ${ht("on foot", "пешком")}`
           : `${ico("car")} ${ht("car or tour", "машина или тур")}`;
-      return `<button class="pp-day" data-plan-day="${k}"><span class="pp-day-photo">${first ? img(first, "", "hero") : ""}<em>${ht(`Day ${k + 1}`, `День ${k + 1}`)}${tripStart() ? ` · ${escapeHtml(planDateLabel(k))}` : ""}</em><b>${escapeHtml(ruDayTitle(d.title))}</b></span><span class="pp-day-list">${names.join(" → ") || ht("Free day", "Свободный день")}</span><span class="pp-chip">${move}</span></button>`;
+      return `<button class="pp-day" data-plan-day="${k}"><span class="pp-day-photo">${first ? img(first, "") : ""}<em>${ht(`Day ${k + 1}`, `День ${k + 1}`)}${tripStart() ? ` · ${escapeHtml(planDateLabel(k))}` : ""}</em><b>${escapeHtml(ruDayTitle(d.title))}</b></span><span class="pp-day-list">${names.join(" → ") || ht("Free day", "Свободный день")}</span><span class="pp-chip">${move}</span></button>`;
     })
     .join("");
 }
@@ -4997,7 +4890,7 @@ function catalogCard(e) {
       : picked
         ? `<span class="ct-in">✓ ${ht("Picked", "Выбрано")}</span>`
         : `<span class="ct-add">＋ ${ht("Add", "В план")}</span>`;
-  return `<div class="ct-card"><button class="ct-photo" data-quick-add="${e.id}" aria-label="${ht("Add to plan", "В план")}">${img(e, "", "hero")}${btn}</button><button class="ct-copy detail-button" data-id="${e.id}"><b>${escapeHtml(placeLabel(e))}</b><small>${drive}${e.estimatedPrice === "Free" ? ` · ${ht("free", "бесплатно")}` : ""}</small></button></div>`;
+  return `<div class="ct-card"><button class="ct-photo" data-quick-add="${e.id}" aria-label="${ht("Add to plan", "В план")}">${img(e, "")}${btn}</button><button class="ct-copy detail-button" data-id="${e.id}"><b>${escapeHtml(placeLabel(e))}</b><small>${drive}${e.estimatedPrice === "Free" ? ` · ${ht("free", "бесплатно")}` : ""}</small></button></div>`;
 }
 // One tap: Arev puts the place into the day where it adds the least travel (or the day the person opened).
 function quickAdd(id) {
@@ -5104,7 +4997,7 @@ renderToday = renderHaiqToday;
 function renderHaiqBook() {
   const ph = (id) => {
     const e = getEntityById(id);
-    return e ? img(e, "", "hero") : "";
+    return e ? img(e, "") : "";
   };
   const ru = haiq.lang === "ru";
   const allToursUrl = ru ? TRIPSTER : GYG;

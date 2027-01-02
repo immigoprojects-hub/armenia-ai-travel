@@ -185,8 +185,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan",
     shortDescription:
       "Well-known Armenian restaurant popular with visitors for classic dishes and lavash theatre.",
-    image:
-      "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1817, lng: 44.5158 },
@@ -204,8 +203,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan",
     shortDescription:
       "Central Armenian restaurant near Republic Square with an open kitchen and tourist-friendly menu.",
-    image:
-      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1781, lng: 44.5108 },
@@ -223,8 +221,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan",
     shortDescription:
       "Long-running restaurant known for refined Armenian cuisine and its signature dolma.",
-    image:
-      "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1813, lng: 44.515 },
@@ -242,8 +239,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan",
     shortDescription:
       "Traditional Armenian restaurant brand with multiple central locations and a broad local menu.",
-    image:
-      "https://images.unsplash.com/photo-1543352634-a1c51d9f1fa7?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1785, lng: 44.5106 },
@@ -261,8 +257,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan",
     shortDescription:
       "Compact Saryan Street wine bar focused on Armenian and international bottles.",
-    image:
-      "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1861, lng: 44.5093 },
@@ -279,8 +274,7 @@ export const armeniaEntities = [
     category: "restaurants-cafes",
     cityRegion: "Yerevan",
     shortDescription: "Cafe, photo library, and courtyard space with a creative local atmosphere.",
-    image:
-      "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1784, lng: 44.5161 },
@@ -298,8 +292,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan",
     shortDescription:
       "Popular cafe-restaurant with brunch, garden seating, and international dishes.",
-    image:
-      "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.187, lng: 44.516 },
@@ -317,8 +310,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan",
     shortDescription:
       "Bakery-cafe known for breakfast, bread, pastries, coffee, and easy traveler comfort food.",
-    image:
-      "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1842, lng: 44.5162 },
@@ -336,8 +328,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan",
     shortDescription:
       "Luxury hotel in central Yerevan near Republic Square, Northern Avenue, and key city walks.",
-    image:
-      "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1803, lng: 44.5131 },
@@ -355,8 +346,7 @@ export const armeniaEntities = [
     category: "hotels",
     cityRegion: "Yerevan",
     shortDescription: "Boutique-style central hotel close to Vernissage and Republic Square.",
-    image:
-      "https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1769, lng: 44.5178 },
@@ -374,8 +364,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan",
     shortDescription:
       "Modern central hotel near Republic Square with easy access to restaurants and museums.",
-    image:
-      "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1783, lng: 44.5087 },
@@ -393,8 +382,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan",
     shortDescription:
       "Landmark hotel directly on Republic Square, useful for first-time city orientation.",
-    image:
-      "https://images.unsplash.com/photo-1445019980597-93fa8acb246c?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1777, lng: 44.511 },
@@ -413,8 +401,7 @@ export const armeniaEntities = [
     cityRegion: "Dilijan, Tavush",
     shortDescription:
       "Heritage-style Dilijan stay option for travelers extending Sevan/Dilijan into an overnight.",
-    image:
-      "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.7419, lng: 44.8649 },
@@ -432,8 +419,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan / Armenia-wide",
     shortDescription:
       "Major Armenia tour operator offering group/private tours, transfers, packages, and accommodation services.",
-    image:
-      "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.181, lng: 44.5146 },
@@ -451,8 +437,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan / Armenia-wide",
     shortDescription:
       "Armenia tour operator known for group and private tours with multilingual guide options.",
-    image:
-      "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1796, lng: 44.5129 },
@@ -470,8 +455,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan / Armenia-wide",
     shortDescription:
       "Local tour operator with Armenia and regional tours, day trips, hiking, and private tour options.",
-    image:
-      "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1818, lng: 44.5125 },
@@ -489,8 +473,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan / Zvartnots Airport",
     shortDescription:
       "International car rental brand with Armenia locations, useful for independent countryside trips.",
-    image:
-      "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1473, lng: 44.3959 },
@@ -508,8 +491,7 @@ export const armeniaEntities = [
     cityRegion: "Yerevan / Zvartnots Airport",
     shortDescription:
       "International rental car provider with Armenia service for city and countryside self-drive plans.",
-    image:
-      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1473, lng: 44.3959 },
@@ -527,8 +509,7 @@ export const armeniaEntities = [
     cityRegion: "Armenia",
     shortDescription:
       "Travel eSIM marketplace with Armenia data plans for tourists who want connectivity on arrival.",
-    image:
-      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1772, lng: 44.5035 },
@@ -546,8 +527,7 @@ export const armeniaEntities = [
     cityRegion: "Armenia",
     shortDescription:
       "Travel eSIM provider with Armenia coverage and app-based setup before arrival.",
-    image:
-      "https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=900&q=80",
+    image: null,
     rating: null,
     reviewCount: null,
     coordinates: { lat: 40.1772, lng: 44.5035 },

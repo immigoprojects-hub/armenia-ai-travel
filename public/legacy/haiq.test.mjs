@@ -710,3 +710,18 @@ test("Icons: every icon used exists, and no system emoji is left in the app", ()
   }
   assert.doesNotMatch(source, /[\u{1F300}-\u{1FAFF}\u{2600}-\u{2604}\u{26C8}\u{2B50}]/u);
 });
+
+test("Status bar: dark clock on the light app, and nothing overrides it", () => {
+  const cfg = JSON.parse(
+    readFileSync(new URL("../../capacitor.config.json", import.meta.url), "utf8"),
+  );
+  // Capacitor: LIGHT = light background, dark text. It wins over Info.plist.
+  assert.equal(cfg.plugins.SystemBars.style, "LIGHT");
+});
+
+test("Places have their own photo or an honest icon tile, never a stock photo", () => {
+  const entitiesSrc = readFileSync(new URL("./entities.js", import.meta.url), "utf8");
+  assert.doesNotMatch(entitiesSrc + source, /images\.unsplash\.com/);
+  for (const k of ["food", "coffee", "wine", "bed", "compass", "taxi", "sim", "pin"])
+    assert.ok(readFileSync(new URL(`./ic/ph-${k}.webp`, import.meta.url)).length > 500, k);
+});
