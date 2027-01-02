@@ -1,3 +1,4 @@
+import { ico } from "./icons.js";
 import { armeniaEntities } from "./entities.js";
 import { selectRouteSuggestions } from "./trip-intelligence.js";
 import { apiUrl, getDeviceLocation, installNativeShell } from "./native.js";
@@ -1850,8 +1851,8 @@ function todayTimelineTemplate(tp) {
         const km = haversine(coords(s.entity), coords(nxt.entity));
         move =
           km < 1.5
-            ? `<p class="tl-move">🚶 ${ht(`~${Math.max(3, Math.round((km / 4.5) * 60))} min walk`, `~${Math.max(3, Math.round((km / 4.5) * 60))} мин пешком`)}</p>`
-            : `<p class="tl-move">🚕 ${ht(`~${nxt.leg} min by car`, `~${nxt.leg} мин на машине`)} <a class="text-link" href="https://go.yandex/" target="_blank" rel="noreferrer">${ht("Taxi", "Такси")} ↗</a></p>`;
+            ? `<p class="tl-move">${ico("walk")} ${ht(`~${Math.max(3, Math.round((km / 4.5) * 60))} min walk`, `~${Math.max(3, Math.round((km / 4.5) * 60))} мин пешком`)}</p>`
+            : `<p class="tl-move">${ico("taxi")} ${ht(`~${nxt.leg} min by car`, `~${nxt.leg} мин на машине`)} <a class="text-link" href="https://go.yandex/" target="_blank" rel="noreferrer">${ht("Taxi", "Такси")} ↗</a></p>`;
       }
       return `<li class="tl-row"><div class="tl-time"><b>${fmtTime(s.arrive)}</b><span class="tl-dot"></span>${nxt ? '<span class="tl-line"></span>' : ""}</div><div class="tl-body"><button class="tl-card detail-button" data-id="${s.entity.id}"><img src="${entityImage(s.entity)}" ${imageFallbackAttr(s.entity)} alt="" width="120" height="120" loading="lazy"><span><strong>${escapeHtml(shortName(s.entity))}</strong><small>${ht(`~${s.duration} min there`, `~${s.duration} мин на месте`)}</small></span></button>${move}</div></li>`;
     })
@@ -2983,13 +2984,13 @@ const araSrc = () =>
 // Live weather for Yerevan from Open-Meteo (free, no key). Until it loads, or if it
 // fails, Arev greets without numbers instead of showing made-up weather.
 const WEATHER_CODES = [
-  [[0], "☀", "Sunny", "Солнечно"],
-  [[1, 2], "🌤", "Partly cloudy", "Переменная облачность"],
-  [[3], "☁", "Cloudy", "Облачно"],
-  [[45, 48], "🌫", "Foggy", "Туман"],
-  [[51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82], "🌧", "Rain", "Дождь"],
-  [[71, 73, 75, 77, 85, 86], "❄", "Snow", "Снег"],
-  [[95, 96, 99], "⛈", "Thunderstorm", "Гроза"],
+  [[0], ico("sun"), "Sunny", "Солнечно"],
+  [[1, 2], ico("suncloud"), "Partly cloudy", "Переменная облачность"],
+  [[3], ico("cloud"), "Cloudy", "Облачно"],
+  [[45, 48], ico("fog"), "Foggy", "Туман"],
+  [[51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82], ico("rain"), "Rain", "Дождь"],
+  [[71, 73, 75, 77, 85, 86], ico("snow"), "Snow", "Снег"],
+  [[95, 96, 99], ico("storm"), "Thunderstorm", "Гроза"],
 ];
 async function loadWeather() {
   try {
@@ -3011,7 +3012,7 @@ async function loadWeather() {
       });
       if ($("#tripScreen")?.classList.contains("active")) renderMyTrip();
     }
-    if ($("#t2Weather")) $("#t2Weather").textContent = weatherShort();
+    if ($("#t2Weather")) $("#t2Weather").innerHTML = weatherShort();
   } catch {
     /* keep the neutral greeting */
   }
@@ -3021,7 +3022,7 @@ function weatherShort() {
   if (!w) return "";
   const [, icon, en, ru] = WEATHER_CODES.find(([codes]) => codes.includes(w.code)) || [
     [],
-    "🌡",
+    ico("temp"),
     "Weather",
     "Погода",
   ];
@@ -3038,15 +3039,6 @@ function greetingText() {
   if (h < 18) return ht("Good afternoon", "Добрый день");
   return ht("Good evening", "Добрый вечер");
 }
-const TOOL_ICONS = {
-  money: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
-  sim: '<path d="M7 3h7l4 4v14H7V3Z"/><path d="M10 13h5v4h-5z"/>',
-  taxi: '<path d="M5 16h14M6 16l1.5-6h9L18 16M7 16v3M17 16v3"/>',
-  help: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/>',
-  car: '<path d="M5 16v-4l2-5h10l2 5v4M4 16h16v3H4zM7.5 13h.01M16.5 13h.01"/>',
-  book: '<path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4V7Z"/>',
-};
-const toolIcon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${TOOL_ICONS[k]}</svg>`;
 const ARMENIA_HIGHLIGHTS = [
   ["garni-temple", "Garni", "Гарни"],
   ["geghard-monastery", "Geghard", "Гегард"],
@@ -3070,21 +3062,20 @@ function renderHaiqToday() {
     day = state.plan[d],
     p = day ? dayPlan(day) : { stops: [] };
   const tools = `<div class="t2-tools">
-
-<button data-explore-go="money"><span>${toolIcon("money")}</span>${ht("Exchange", "Обмен")}<small>${ht("ATMs", "Банкоматы")}</small></button>
-<a href="https://go.yandex/" target="_blank" rel="noreferrer"><span>${toolIcon("taxi")}</span>${ht("Taxi", "Такси")}<small>Yandex Go</small></a>
-<button data-screen-target="dealsScreen"><span>${toolIcon("book")}</span>${ht("Book", "Бронь")}<small>${ht("Tours, stays", "Туры, отели")}</small></button>
-<button data-first-day><span>${toolIcon("help")}</span>${ht("Help", "Помощь")}<small>${ht("First day", "Первый день")}</small></button></div>`;
+<button data-explore-go="money"><span>${ico("money")}</span>${ht("Exchange", "Обмен")}</button>
+<a href="https://go.yandex/" target="_blank" rel="noreferrer"><span>${ico("taxi")}</span>${ht("Taxi", "Такси")}</a>
+<button data-explore-go="sim"><span>${ico("sim")}</span>${ht("SIM", "SIM")}</button>
+<button data-first-day><span>${ico("help")}</span>${ht("Help", "Помощь")}</button></div>`;
   const ru = haiq.lang === "ru";
-  const events = `<section class="t2-section"><div class="t2-head"><div><p class="t2-kicker">${ht("WHAT’S ON", "АФИША")}</p><h2>${ht("Today in Yerevan", "Сегодня в Ереване")}</h2></div></div><div class="t2-events">
-<a href="https://www.visityerevan.am/browse/things-to-do-events/${ru ? "ru" : "en"}" target="_blank" rel="noreferrer"><span class="t2-ev-ico">🎭</span><span><strong>${ht("City events", "События города")}</strong><small>${ht("Concerts, exhibitions, festivals · official Visit Yerevan", "Концерты, выставки, фестивали · официальный Visit Yerevan")}</small></span><i>↗</i></a>
-<a href="https://www.tomsarkgh.am/" target="_blank" rel="noreferrer"><span class="t2-ev-ico">🎟</span><span><strong>${ht("Tickets for tonight", "Билеты на вечер")}</strong><small>${ht("Theatre, concerts, cinema · Tomsarkgh", "Театр, концерты, кино · Tomsarkgh")}</small></span><i>↗</i></a>
+  const events = `<section class="t2-section"><div class="t2-head"><div><h2>${ht("What’s on in Yerevan", "Куда сходить в Ереване")}</h2></div></div><div class="t2-events">
+<a href="https://www.visityerevan.am/browse/things-to-do-events/${ru ? "ru" : "en"}" target="_blank" rel="noreferrer"><span class="t2-ev-ico">${ico("theatre")}</span><span><strong>${ht("City events", "События города")}</strong><small>${ht("Concerts, exhibitions, festivals · official Visit Yerevan", "Концерты, выставки, фестивали · официальный Visit Yerevan")}</small></span><i>${ico("out")}</i></a>
+<a href="https://www.tomsarkgh.am/" target="_blank" rel="noreferrer"><span class="t2-ev-ico">${ico("ticket")}</span><span><strong>${ht("Tickets for tonight", "Билеты на вечер")}</strong><small>${ht("Theatre, concerts, cinema · Tomsarkgh", "Театр, концерты, кино · Tomsarkgh")}</small></span><i>${ico("out")}</i></a>
 </div></section>`;
   const stops = p.stops.slice(0, 4);
   const plan = isTripComplete()
     ? pastTripCardHtml()
     : !state.userBuilt
-      ? `<section class="t2-cta"><h2>${ht("Plan your trip", "Ваша поездка")}</h2><p>${ht("Pick dates and places — Arev lays them out day by day.", "Выберите даты и места — Арев разложит их по дням.")}</p><button class="lux-cta" data-wiz-start>${ht("Build my trip", "Собрать поездку")}</button></section>`
+      ? `<section class="t2-cta"><img src="/assets/tatev-monastery.jpg" alt="" width="1000" height="750"><div><h2>${ht("Plan your trip", "Ваша поездка")}</h2><p>${ht("Pick dates and places — Arev lays them out day by day.", "Выберите даты и места — Арев разложит их по дням.")}</p><button class="lux-cta" data-wiz-start>${ht("Build my trip", "Собрать поездку")}</button></div></section>`
       : stops.length
         ? `<section class="t2-section"><div class="t2-head t2-pad"><div><p class="t2-kicker">${ht("AREV’S PLAN FOR TODAY", "ПЛАН АРЕВА НА СЕГОДНЯ")}</p><h2>${ht("Your day", "Ваш день")}</h2></div><button class="text-link" data-screen-target="mapScreen">${ht("Map", "Карта")}</button></div><div class="t2-cards">${stops
             .map(
@@ -3094,39 +3085,38 @@ function renderHaiqToday() {
             .join("")}</div></section>`
         : "";
   $("#todayRoot").innerHTML = `<div class="t2">
-<header class="t2-top"><p class="t2-loc">${ICON.pin} ${ht("Yerevan", "Ереван")}<span id="t2Weather">${weatherShort()}</span></p><h1>${greetingText()}</h1></header>
+<header class="t2-top"><p class="t2-loc">${ico("pin")} ${ht("Yerevan", "Ереван")}<span id="t2Weather">${weatherShort()}</span></p><h1>${greetingText()}</h1></header>
 ${plan}${tools}${armeniaHighlightsHtml()}${events}
-<p class="prototype-note">${ht("Places & hours from Google", "Места и часы — из Google")}</p>
-<p class="legal-links">${legalLinksHtml()}</p>
+<footer class="t2-foot"><p class="legal-links">${legalLinksHtml()}</p><p class="prototype-note">${ht("Places & hours from Google", "Места и часы — из Google")}</p></footer>
 </div>`;
 }
 /* ---------- Explore: live places by category (Google Places) ---------- */
 const EXPLORE = [
   // Main chips (shown first): the 8 things a traveller looks for most.
-  ["near", "📍", "All", "Всё", "near"],
-  ["near-food", "🍽", "Food", "Еда", "near"],
-  ["near-coffee", "☕", "Coffee", "Кофе", "near"],
-  ["near-bars", "🍷", "Bars", "Бары", "near"],
-  ["near-sights", "⭐", "Sights", "Интересное", "near"],
-  ["money", "💱", "Money & ATMs", "Деньги и банкоматы", "city"],
-  ["pharmacy", "💊", "Pharmacy 24/7", "Аптеки 24/7", "city"],
-  ["sim", "📶", "SIM cards", "SIM-карты", "city"],
+  ["near", ico("pin"), "All", "Всё", "near"],
+  ["near-food", ico("food"), "Food", "Еда", "near"],
+  ["near-coffee", ico("coffee"), "Coffee", "Кофе", "near"],
+  ["near-bars", ico("wine"), "Bars", "Бары", "near"],
+  ["near-sights", ico("star"), "Sights", "Интересное", "near"],
+  ["money", ico("money"), "Money & ATMs", "Деньги и банкоматы", "city"],
+  ["pharmacy", ico("pharmacy"), "Pharmacy 24/7", "Аптеки 24/7", "city"],
+  ["sim", ico("sim"), "SIM cards", "SIM-карты", "city"],
   // Behind «More»
-  ["food", "🍽", "Food in Yerevan", "Еда в Ереване", "more"],
-  ["coffee", "☕", "Coffee in Yerevan", "Кофе в Ереване", "more"],
-  ["wine", "🍷", "Wine bars", "Винные бары", "more"],
-  ["bars", "🍸", "Bars in Yerevan", "Бары в Ереване", "more"],
-  ["clubs", "🪩", "Clubs", "Клубы", "more"],
-  ["hookah", "💨", "Hookah", "Кальян", "more"],
-  ["karaoke", "🎤", "Karaoke", "Караоке", "more"],
-  ["free", "🆓", "Free to visit", "Бесплатно", "more"],
-  ["museums", "🏛", "Museums", "Музеи", "more"],
-  ["quests", "🗝", "Quests", "Квесты", "more"],
-  ["spa", "💆", "Spa & massage", "Спа и массаж", "more"],
-  ["souvenirs", "🛍", "Souvenirs & markets", "Сувениры и рынки", "more"],
-  ["winetours", "🍇", "Wineries", "Винодельни", "more"],
-  ["sky", "🚁", "Helicopter & paragliding", "Вертолёт и параплан", "more"],
-  ["hiking", "🥾", "Hiking", "Походы", "more"],
+  ["food", ico("food"), "Food in Yerevan", "Еда в Ереване", "more"],
+  ["coffee", ico("coffee"), "Coffee in Yerevan", "Кофе в Ереване", "more"],
+  ["wine", ico("wine"), "Wine bars", "Винные бары", "more"],
+  ["bars", ico("bar"), "Bars in Yerevan", "Бары в Ереване", "more"],
+  ["clubs", ico("club"), "Clubs", "Клубы", "more"],
+  ["hookah", ico("hookah"), "Hookah", "Кальян", "more"],
+  ["karaoke", ico("mic"), "Karaoke", "Караоке", "more"],
+  ["free", ico("gift"), "Free to visit", "Бесплатно", "more"],
+  ["museums", ico("museum"), "Museums", "Музеи", "more"],
+  ["quests", ico("key"), "Quests", "Квесты", "more"],
+  ["spa", ico("spa"), "Spa & massage", "Спа и массаж", "more"],
+  ["souvenirs", ico("shop"), "Souvenirs & markets", "Сувениры и рынки", "more"],
+  ["winetours", ico("winery"), "Wineries", "Винодельни", "more"],
+  ["sky", ico("sky"), "Helicopter & paragliding", "Вертолёт и параплан", "more"],
+  ["hiking", ico("hike"), "Hiking", "Походы", "more"],
 ];
 // Tours, eSIM and car hire live in the «Book» tab, not here.
 const MAIN_EXPLORE = EXPLORE.filter((c) => c[4] !== "more");
@@ -3268,11 +3258,11 @@ const TOUR_ROUTES = [
 ];
 function tourPhoto(id) {
   if (/^(https:|\/assets\/)/.test(id || ""))
-    return `<img src="${id}" alt="" width="200" height="200" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tour-ph',textContent:'🧭'}))">`;
+    return `<img src="${id}" alt="" width="200" height="200" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tour-ph'}))">`;
   const e = id && getEntityById(id);
   return e
     ? `<img src="${entityImage(e)}" ${imageFallbackAttr(e)} alt="" width="200" height="200" loading="lazy">`
-    : `<span class="tour-ph" aria-hidden="true">🧭</span>`;
+    : `<span class="tour-ph" aria-hidden="true">${ico("compass")}</span>`;
 }
 // Book rows: indexes into TOUR_ROUTES (TOUR_FOR uses indexes 0-3, so they never move).
 // A card with no link in the current language is hidden in that language (null URL).
@@ -3346,9 +3336,9 @@ function nearBodyTemplate(id) {
   if (!g || g.pending)
     return g?.pending
       ? `<p class="explore-loading">${ht("Finding where you are…", "Ищем, где вы…")}</p>`
-      : `<article class="near-ask"><span aria-hidden="true">📍</span><h3>${ht("See what’s around you", "Посмотрите, что рядом")}</h3><p>${ht("Cafés, restaurants, bars and sights within a 15-minute walk, nearest first. Your location is sent to our server and Google Places to find them; it is not tied to you, and our server may keep it briefly (up to 5 minutes).", "Кафе, рестораны, бары и интересные места в 15 минутах пешком, ближайшие сверху. Чтобы их найти, геопозиция отправляется на наш сервер и в Google Places; она не связана с вами, а сервер может хранить её недолго (до 5 минут).")}</p><button class="tour-btn near-btn" data-near-locate>${ht("Use my location", "Определить, где я")}</button><button class="text-link" data-near-center>${ht("Show central Yerevan instead", "Показать центр Еревана")}</button></article>`;
+      : `<article class="near-ask"><span aria-hidden="true">${ico("pin")}</span><h3>${ht("See what’s around you", "Посмотрите, что рядом")}</h3><p>${ht("Cafés, restaurants, bars and sights within a 15-minute walk, nearest first. Your location is sent to our server and Google Places to find them; it is not tied to you, and our server may keep it briefly (up to 5 minutes).", "Кафе, рестораны, бары и интересные места в 15 минутах пешком, ближайшие сверху. Чтобы их найти, геопозиция отправляется на наш сервер и в Google Places; она не связана с вами, а сервер может хранить её недолго (до 5 минут).")}</p><button class="tour-btn near-btn" data-near-locate>${ht("Use my location", "Определить, где я")}</button><button class="text-link" data-near-center>${ht("Show central Yerevan instead", "Показать центр Еревана")}</button></article>`;
   if (g.error)
-    return `<article class="near-ask"><span aria-hidden="true">📍</span><h3>${ht("Location is off", "Геолокация выключена")}</h3><p>${ht("Allow location for Gnanq in your phone settings, or look around central Yerevan.", "Разрешите геолокацию для Gnanq в настройках телефона или посмотрите центр Еревана.")}</p><button class="tour-btn near-btn" data-near-center>${ht("Show central Yerevan", "Показать центр Еревана")}</button><button class="text-link" data-near-locate>${ht("Try again", "Попробовать снова")}</button></article>`;
+    return `<article class="near-ask"><span aria-hidden="true">${ico("pin")}</span><h3>${ht("Location is off", "Геолокация выключена")}</h3><p>${ht("Allow location for Gnanq in your phone settings, or look around central Yerevan.", "Разрешите геолокацию для Gnanq в настройках телефона или посмотрите центр Еревана.")}</p><button class="tour-btn near-btn" data-near-center>${ht("Show central Yerevan", "Показать центр Еревана")}</button><button class="text-link" data-near-locate>${ht("Try again", "Попробовать снова")}</button></article>`;
   const kind = id === "near" ? "all" : id.slice(5);
   const key = `${kind}:${haiq.lang}:${g.lat.toFixed(3)}:${g.lng.toFixed(3)}`;
   const data = nearCache[key];
@@ -3403,7 +3393,7 @@ function todayHoursText(hours, openNow) {
   // Google's live status can disagree with the weekly hours: never print "Open · Closed".
   return openNow === true && /^(closed|закрыто)$/i.test(text.trim()) ? "" : text;
 }
-function nearRowHtml(p, icon = "📍") {
+function nearRowHtml(p, icon = ico("pin")) {
   const mins = Math.max(1, Math.round((p.km / 4.5) * 60));
   const dist = `${fmtDist(p.km)} · ${ht(`~${mins} min`, `~${mins} мин`)}`;
   const rating =
@@ -3431,7 +3421,7 @@ function nearRowHtml(p, icon = "📍") {
     ? `<a class="near-row" href="${escapeHtml(p.mapsUrl)}" target="_blank" rel="noreferrer">${inner}</a>`
     : `<div class="near-row">${inner}</div>`;
 }
-function explorePlaceTemplate(p, icon = "📍") {
+function explorePlaceTemplate(p, icon = ico("pin")) {
   const open =
     p.openNow === true
       ? `<b class="open">${ht("Open now", "Открыто")}</b>`
@@ -3881,7 +3871,7 @@ function dayWeather(i) {
   date.setUTCDate(date.getUTCDate() + i);
   const w = haiq.daily[date.toISOString().slice(0, 10)];
   if (!w) return "";
-  const icon = (WEATHER_CODES.find(([codes]) => codes.includes(w.code)) || [0, "🌡"])[1];
+  const icon = (WEATHER_CODES.find(([codes]) => codes.includes(w.code)) || [0, ico("temp")])[1];
   return `${icon} ${Math.round(w.temp)}°`;
 }
 const fmtDurL = (m) =>
@@ -4117,9 +4107,9 @@ function drawTripMap() {
 }
 const placeLabel = (e) => (haiq.lang === "ru" && ruWords[shortName(e)]) || shortName(e);
 function issueAction(it) {
-  if (/stay|hotel|жиль/i.test(it.text)) return ["🏨", ht("Find a stay", "Найти жильё")];
-  if (/driv|дорог/i.test(it.text)) return ["⏱", ht("Make it lighter", "Сделать легче")];
-  return ["🚗", ht("Find a driver", "Найти водителя")];
+  if (/stay|hotel|жиль/i.test(it.text)) return [ico("bed"), ht("Find a stay", "Найти жильё")];
+  if (/driv|дорог/i.test(it.text)) return [ico("clock"), ht("Make it lighter", "Сделать легче")];
+  return [ico("car"), ht("Find a driver", "Найти водителя")];
 }
 function planOverviewHtml() {
   return state.plan
@@ -4129,8 +4119,8 @@ function planOverviewHtml() {
       const names = tp.stops.map((st) => escapeHtml(placeLabel(st.entity)));
       const move =
         d.driveLevel === "none"
-          ? `🚶 ${ht("on foot", "пешком")}`
-          : `🚗 ${ht("car or tour", "машина или тур")}`;
+          ? `${ico("walk")} ${ht("on foot", "пешком")}`
+          : `${ico("car")} ${ht("car or tour", "машина или тур")}`;
       return `<button class="pp-day" data-plan-day="${k}"><span class="pp-day-photo">${first ? img(first, "", "hero") : ""}<em>${ht(`Day ${k + 1}`, `День ${k + 1}`)}${tripStart() ? ` · ${escapeHtml(planDateLabel(k))}` : ""}</em><b>${escapeHtml(ruDayTitle(d.title))}</b></span><span class="pp-day-list">${names.join(" → ") || ht("Free day", "Свободный день")}</span><span class="pp-chip">${move}</span></button>`;
     })
     .join("");
@@ -4197,7 +4187,7 @@ function planStopsHtml(k) {
       let move = "";
       if (nxt) {
         const m = moveInfo(e, nxt.entity, nxt.leg);
-        move = `<div class="lp-move"><i></i><span>${m.walk ? "🚶" : "🚗"} ${ht(`${m.mins} min`, `${m.mins} мин`)} · ${kmText(m.km)}</span><a href="${routeUrl(coords(e), coords(nxt.entity), m.walk)}" target="_blank" rel="noreferrer">${ht("Directions", "Маршрут")} ↗</a></div>`;
+        move = `<div class="lp-move"><i></i><span>${m.walk ? ico("walk") : ico("car")} ${ht(`${m.mins} min`, `${m.mins} мин`)} · ${kmText(m.km)}</span><a href="${routeUrl(coords(e), coords(nxt.entity), m.walk)}" target="_blank" rel="noreferrer">${ht("Directions", "Маршрут")} ↗</a></div>`;
       }
       const flash = haiq.flashId === e.id ? " flash" : "";
       return `<div class="lp-stop${flash}" data-stop-row="${k}:${j}" data-stop-id="${e.id}"><button class="lp-grip" data-grip="${k}:${j}" aria-label="${ht("Drag to reorder", "Потяните, чтобы поменять порядок")}">⋮⋮</button><button class="lp-thumb detail-button" data-id="${e.id}">${img(e)}<i style="background:${dayColor(k)}">${j + 1}</i></button><button class="lp-copy detail-button" data-id="${e.id}"><b>${escapeHtml(placeLabel(e))}</b><small>${clock(st.arrive)}–${clock(st.depart)}</small></button><button class="lp-more" data-stop-menu="${k}" data-stop-pid="${e.id}" aria-label="${ht("Stop actions", "Действия с местом")}">⋯</button></div>${move}`;
@@ -4260,7 +4250,7 @@ function dayTotalLine(k) {
 }
 function stayCard() {
   if (haiq.hideStay) return "";
-  return `<div class="lp-stay"><button class="lp-stay-x" data-stay-hide aria-label="${ht("Hide", "Скрыть")}">✕</button><b>🏨 ${ht("Where will you stay?", "Где будете жить?")}</b><p>${ht("Hotels and apartments in Yerevan — book on Booking.com.", "Отели и апартаменты в Ереване — бронь на Booking.com.")}</p><a class="lp-stay-btn" href="https://www.booking.com/searchresults.html?ss=Yerevan" target="_blank" rel="noreferrer">${ht("Find a stay", "Найти жильё")} ↗</a></div>`;
+  return `<div class="lp-stay"><button class="lp-stay-x" data-stay-hide aria-label="${ht("Hide", "Скрыть")}">✕</button><b>${ico("bed")} ${ht("Where will you stay?", "Где будете жить?")}</b><p>${ht("Hotels and apartments in Yerevan — book on Booking.com.", "Отели и апартаменты в Ереване — бронь на Booking.com.")}</p><a class="lp-stay-btn" href="https://www.booking.com/searchresults.html?ss=Yerevan" target="_blank" rel="noreferrer">${ht("Find a stay", "Найти жильё")} ↗</a></div>`;
 }
 function planShareText() {
   const lines = [ht("My trip to Armenia — Gnanq", "Моя поездка в Армению — Gnanq"), ""];
@@ -4334,9 +4324,9 @@ function renderHaiqPlan() {
   const saved = state.saved.map(getEntityById).filter(Boolean);
   root.innerHTML = `
     <div class="pp lp">
-      ${state.userBuilt ? "" : `<button class="pp-sample" data-wiz-start>✨ ${ht("This is a sample. Build your own →", "Это пример. Соберите свой →")}</button>`}
+      ${state.userBuilt ? "" : `<button class="pp-sample" data-wiz-start>${ico("spark")} ${ht("This is a sample. Build your own →", "Это пример. Соберите свой →")}</button>`}
       <div class="lp-head"><div><h1 class="pp-h1">${ht(`${title}: ${n} ${n === 1 ? "day" : "days"}`, `${title}: ${n} ${n === 1 ? "день" : n < 5 ? "дня" : "дней"}`)}</h1><p class="pp-sub">${escapeHtml(range)}</p></div><button class="lp-icon lp-share" data-plan-share aria-label="${ht("Share", "Поделиться")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7h14v-7"/></svg></button></div>
-      <div class="lp-actions"><button data-map-open>🗺 ${ht("Map", "Карта")}</button><button data-wiz-start>✎ ${ht("Change", "Изменить")}</button><button data-plan-ara>✨ ${ht("Arev", "Арев")}</button></div>
+      <div class="lp-actions"><button data-map-open>${ico("map")} ${ht("Map", "Карта")}</button><button data-wiz-start>${ico("edit")} ${ht("Change", "Изменить")}</button><button data-plan-ara>${ico("spark")} ${ht("Arev", "Арев")}</button></div>
       ${isTripComplete() ? pastTripCardHtml() : ""}
       <div class="pp-pills lp-pills"><button class="${all ? "on" : ""}" data-plan-overview>${ht("All days", "Все дни")}</button>${state.plan.map((_, k) => `<button class="${!all && k === i ? "on" : ""}" data-plan-day="${k}"><i style="background:${!all && k === i ? "#fff" : dayColor(k)}"></i>${escapeHtml(dayPill(k))}</button>`).join("")}</div>
       ${days}
@@ -4361,7 +4351,7 @@ function closeLpSheet() {
 function stopMenuSheet(k, id) {
   const e = getEntityById(id);
   lpSheet(
-    `<p class="lp-sheet-t">${escapeHtml(placeLabel(e))}</p><button class="lp-act" data-sheet-move="${k}" data-sheet-pid="${id}">⇄ ${ht("Move to another day", "Перенести в другой день")}</button><button class="lp-act danger" data-sheet-del="${k}" data-sheet-pid="${id}">🗑 ${ht("Delete", "Удалить")}</button><button class="lp-act muted" data-sheet-close>${ht("Cancel", "Отмена")}</button>`,
+    `<p class="lp-sheet-t">${escapeHtml(placeLabel(e))}</p><button class="lp-act" data-sheet-move="${k}" data-sheet-pid="${id}">${ico("move")} ${ht("Move to another day", "Перенести в другой день")}</button><button class="lp-act danger" data-sheet-del="${k}" data-sheet-pid="${id}">${ico("trash")} ${ht("Delete", "Удалить")}</button><button class="lp-act muted" data-sheet-close>${ht("Cancel", "Отмена")}</button>`,
   );
 }
 function moveDaySheet(k, id) {
@@ -4582,7 +4572,7 @@ function planPickSheet(id) {
     })
     .join(
       "",
-    )}<p class="pick-label">${ht("Or", "Или")}</p><button class="pick-day" data-save="${id}"><i class="pick-save">🔖</i><span><b class="no-cap">${isSaved(id) ? ht("Remove from saved", "Убрать из сохранённого") : ht("Save for later", "Сохранить на потом")}</b></span></button></div></div>`;
+    )}<p class="pick-label">${ht("Or", "Или")}</p><button class="pick-day" data-save="${id}"><i class="pick-save">${ico("save")}</i><span><b class="no-cap">${isSaved(id) ? ht("Remove from saved", "Убрать из сохранённого") : ht("Save for later", "Сохранить на потом")}</b></span></button></div></div>`;
 }
 renderMyTrip = renderHaiqPlan;
 
@@ -4652,12 +4642,12 @@ function wizCalendar(p) {
 }
 // "What is this trip about?" — big chips, like Wanderlog's trip preferences.
 const TRIP_TOPICS = [
-  ["history", "⛪", ["Top sights & history", "Главное и история"]],
-  ["food", "🍽", ["Food", "Еда"]],
-  ["wine", "🍷", ["Wine", "Вино"]],
-  ["nature", "⛰", ["Nature", "Природа"]],
-  ["nightlife", "🌙", ["Evenings & bars", "Вечера и бары"]],
-  ["hiking", "🥾", ["Hiking", "Походы"]],
+  ["history", ico("church"), ["Top sights & history", "Главное и история"]],
+  ["food", ico("food"), ["Food", "Еда"]],
+  ["wine", ico("wine"), ["Wine", "Вино"]],
+  ["nature", ico("mountain"), ["Nature", "Природа"]],
+  ["nightlife", ico("moon"), ["Evenings & bars", "Вечера и бары"]],
+  ["hiking", ico("hike"), ["Hiking", "Походы"]],
 ];
 const POPULAR_IDS = [
   "republic-square",
@@ -4747,7 +4737,7 @@ function renderWizard() {
     const n = p.anchors.length;
     const fill = p.fill !== false;
     body = `<h1>${ht("Build a day-by-day plan?", "Собрать план по дням?")}</h1><p class="bw-sub">${ht("Arev groups your places by area and day. You can change everything later.", "Арев разложит места по районам и дням. Всё можно поменять потом.")}</p><div class="wl-wiz-map"><div id="wizMap"></div><span class="lp-wiz-count">${ht(`${n} places`, `${n} ${n === 1 ? "место" : n < 5 ? "места" : "мест"}`)}</span></div><button class="lux-switch lp-fill${fill ? " on" : ""}" data-wiz-fill aria-pressed="${fill}"><span>${ht("Add more places to fill my days", "Добавить ещё места, чтобы заполнить дни")}</span><i></i></button>`;
-    cta = `<button class="bw-cta" data-plan-build>✨ ${ht("Arev, build my plan", "Арев, собери план")}</button><button class="bw-link" data-plan-build data-wiz-self>${ht("I'll do it myself", "Сделаю сам")}</button>`;
+    cta = `<button class="bw-cta" data-plan-build>${ico("spark")} ${ht("Arev, build my plan", "Арев, собери план")}</button><button class="bw-link" data-plan-build data-wiz-self>${ht("I'll do it myself", "Сделаю сам")}</button>`;
   }
   root.innerHTML = `<div class="bw">${wizStepHead(step, 4)}${body}<div class="bw-cta-wrap">${cta}</div></div>`;
   if (step === 3) drawWizMap();
@@ -4999,8 +4989,8 @@ function catalogCard(e) {
   const near = from && haversine(BASE, from) < 6;
   const drive =
     from && !near
-      ? `🚗 ≈ ${fmtDurL(legMinutes(BASE, from))}`
-      : `🚶 ${ht("in the centre", "центр")}`;
+      ? `${ico("car")} ≈ ${fmtDurL(legMinutes(BASE, from))}`
+      : `${ico("walk")} ${ht("in the centre", "центр")}`;
   const btn =
     inDay >= 0
       ? `<span class="ct-in">✓ ${ht(`Day ${inDay + 1}`, `День ${inDay + 1}`)}</span>`
@@ -5079,7 +5069,7 @@ function renderCatalog() {
   const count = new Set(state.plan.flatMap((d) => d.stops.filter((id) => isGeo(getEntityById(id)))))
     .size;
   root.innerHTML = `<div class="bw ct"><div class="bw-top"><button class="bw-back" data-catalog-close aria-label="${ht("Back", "Назад")}">‹</button><b class="ct-title">${haiq.catalogDay != null && state.userBuilt ? ht(`Add to Day ${haiq.catalogDay + 1}`, `Добавить в день ${haiq.catalogDay + 1}`) : ht("What to see", "Что посмотреть")}</b></div>
-    <label class="ct-search">🔍<input type="search" data-catalog-q value="${escapeHtml(haiq.catalogQ || "")}" placeholder="${ht("Monasteries, wine, Sevan…", "Монастыри, вино, Севан…")}"></label>
+    <label class="ct-search">${ico("search")}<input type="search" data-catalog-q value="${escapeHtml(haiq.catalogQ || "")}" placeholder="${ht("Monasteries, wine, Sevan…", "Монастыри, вино, Севан…")}"></label>
     <h1 class="ct-country">${ht("Armenia", "Армения")}</h1>
     <div class="ct-tabs">${[
       ["all", ht("For you", "Для вас")],
@@ -5147,11 +5137,11 @@ function renderHaiqBook() {
   const mine =
     state.userBuilt && n
       ? `<h2 class="bk-h2">${ht("For your trip", "Для вашей поездки")}</h2><div class="bk-mine">${
-          `<a class="bk-mini" href="${stayUrl}" target="_blank" rel="noreferrer"><span class="bk-ic" style="background:#5b3b8c"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V7M3 13h18v5M21 13v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10" r="2"/></svg></span><b>${ht("Stay", "Жильё")}</b><small>${start ? `${planDateLabel(0, true)} – ${planDateLabel(n - 1, true)}` : ht("Yerevan", "Ереван")}</small></a>` +
+          `<a class="bk-mini" href="${stayUrl}" target="_blank" rel="noreferrer"><span class="bk-ic">${ico("bed")}</span><b>${ht("Stay", "Жильё")}</b><small>${start ? `${planDateLabel(0, true)} – ${planDateLabel(n - 1, true)}` : ht("Yerevan", "Ереван")}</small></a>` +
           (tour
-            ? `<a class="bk-mini" href="${tour[ru ? 4 : 3]}" target="_blank" rel="noreferrer"><span class="bk-ic" style="background:#2e7d5b"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></svg></span><b>${ht(`Tour for day ${k + 1}`, `Тур на день ${k + 1}`)}</b><small>${escapeHtml(tour[1][ru ? 1 : 0])}</small></a>`
+            ? `<a class="bk-mini" href="${tour[ru ? 4 : 3]}" target="_blank" rel="noreferrer"><span class="bk-ic">${ico("compass")}</span><b>${ht(`Tour for day ${k + 1}`, `Тур на день ${k + 1}`)}</b><small>${escapeHtml(tour[1][ru ? 1 : 0])}</small></a>`
             : "") +
-          `<a class="bk-mini" href="https://www.airalo.com/armenia-esim" target="_blank" rel="noreferrer"><span class="bk-ic" style="background:#2c6e8f"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18v-2M10 18v-5M15 18V9M20 18V5"/></svg></span><b>eSIM</b><small>${ht("internet on arrival", "интернет с прилёта")}</small></a>`
+          `<a class="bk-mini" href="https://www.airalo.com/armenia-esim" target="_blank" rel="noreferrer"><span class="bk-ic">${ico("esim")}</span><b>eSIM</b><small>${ht("internet on arrival", "интернет с прилёта")}</small></a>`
         }</div>`
       : "";
   $("#dealsRoot").innerHTML =
@@ -5513,7 +5503,7 @@ const WELCOME_KEY = "haiq-welcome-v1";
 function welcomeHtml() {
   const rows = [
     [
-      "✨",
+      ico("spark"),
       ht("A trip plan in 4 steps", "План поездки за 4 шага"),
       ht(
         "Pick dates and places — Arev puts them into days on a map.",
@@ -5521,7 +5511,7 @@ function welcomeHtml() {
       ),
     ],
     [
-      ICON.pin,
+      ico("compass"),
       ht("What to do today", "Что делать сегодня"),
       ht(
         "Food, wine, day trips, museums — with hours and route.",
@@ -5552,10 +5542,10 @@ const ONB = [
     q: ["Who are you with in Armenia?", "С кем вы в Армении?"],
     sub: ["So Arev suggests the right places", "Чтобы Арев советовал подходящие места"],
     opts: [
-      ["solo", "🧳", "Solo", "Один / одна"],
-      ["couple", "❤️", "As a couple", "Вдвоём"],
-      ["friends", "🎉", "With friends", "С друзьями"],
-      ["family", "👨‍👩‍👧", "With family & kids", "С семьёй и детьми"],
+      ["solo", ico("suitcase"), "Solo", "Один / одна"],
+      ["couple", ico("heart"), "As a couple", "Вдвоём"],
+      ["friends", ico("party"), "With friends", "С друзьями"],
+      ["family", ico("family"), "With family & kids", "С семьёй и детьми"],
     ],
   },
   {
@@ -5564,12 +5554,12 @@ const ONB = [
     q: ["What do you enjoy?", "Что вам интересно?"],
     sub: ["Pick a few", "Можно выбрать несколько"],
     opts: [
-      ["history", "⛪", "History", "История"],
-      ["food", "🍷", "Food & wine", "Еда и вино"],
-      ["nature", "⛰️", "Nature", "Природа"],
-      ["shows", "🎭", "Concerts & shows", "Концерты"],
-      ["shopping", "🛍️", "Shopping", "Шопинг"],
-      ["night", "🌙", "Nightlife", "Ночная жизнь"],
+      ["history", ico("church"), "History", "История"],
+      ["food", ico("wine"), "Food & wine", "Еда и вино"],
+      ["nature", ico("mountain"), "Nature", "Природа"],
+      ["shows", ico("theatre"), "Concerts & shows", "Концерты"],
+      ["shopping", ico("shop"), "Shopping", "Шопинг"],
+      ["night", ico("moon"), "Nightlife", "Ночная жизнь"],
     ],
   },
   {
@@ -5578,10 +5568,10 @@ const ONB = [
     q: ["How long are you here?", "Сколько дней вы здесь?"],
     sub: ["Arev will spread places across days", "Арев разложит места по дням"],
     opts: [
-      ["1-2", "☀️", "1–2 days", "1–2 дня"],
-      ["3-5", "🗓️", "3–5 days", "3–5 дней"],
-      ["week", "🧭", "A week or more", "Неделя и больше"],
-      ["local", "🏠", "I live in Armenia", "Я живу в Армении"],
+      ["1-2", ico("sun"), "1–2 days", "1–2 дня"],
+      ["3-5", ico("calendar"), "3–5 days", "3–5 дней"],
+      ["week", ico("compass"), "A week or more", "Неделя и больше"],
+      ["local", ico("home"), "I live in Armenia", "Я живу в Армении"],
     ],
   },
 ];

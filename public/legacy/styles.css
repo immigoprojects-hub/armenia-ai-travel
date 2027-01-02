@@ -8043,3 +8043,212 @@ html.wiz-mode #plannerRoot {
   font-size: 16px;
   text-decoration: none;
 }
+
+/* ---------- Gnanq 3: one modern icon style (Phosphor duotone) + calmer Today ---------- */
+svg.ph,
+svg.ph * {
+  fill: currentColor;
+  stroke: none !important;
+}
+svg.ph {
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.24em;
+}
+.bottom-nav .nav-item svg.ph {
+  width: 26px;
+  height: 26px;
+}
+.nav-item svg.on,
+.nav-item.active svg.off {
+  display: none;
+}
+.nav-item.active svg.on {
+  display: block;
+}
+.bottom-nav .nav-item.active {
+  color: var(--wine);
+  font-weight: 700;
+}
+
+/* The last block ends right above the tab bar: no empty space to scroll into. */
+main,
+body[data-screen="homeScreen"] main {
+  padding-bottom: calc(70px + var(--safe-b));
+}
+
+.t2 {
+  padding-bottom: 8px;
+}
+.t2-loc svg.ph {
+  width: 18px;
+  height: 18px;
+  color: var(--wine);
+}
+#t2Weather svg.ph {
+  color: #b7791f;
+}
+.t2-tools {
+  gap: 10px;
+  margin: 20px 0 0;
+}
+.t2-tools > * {
+  gap: 8px;
+  padding: 14px 4px 12px;
+  border-radius: 20px;
+  background: #fffdf9;
+  border: 1px solid #ece3d7;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.t2-tools span {
+  width: 32px;
+  height: 32px;
+  border-radius: 0;
+  background: none;
+  color: var(--wine);
+}
+.t2-tools svg.ph {
+  width: 32px;
+  height: 32px;
+}
+.t2-section {
+  margin-top: 28px;
+}
+.t2-cta {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 26px;
+  background: #2a2026;
+  min-height: 300px;
+}
+.t2-cta > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+.t2-cta > div {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 300px;
+  padding: 20px;
+  background: linear-gradient(180deg, rgba(24, 16, 20, 0) 20%, rgba(24, 16, 20, 0.82) 78%);
+}
+.screen .t2-cta h2 {
+  color: #fff;
+  font-size: 26px;
+}
+.t2-cta p {
+  color: rgba(255, 255, 255, 0.94);
+}
+.t2-cta .lux-cta {
+  width: 100%;
+  margin-top: 8px;
+}
+.t2-main-card {
+  flex-basis: 156px;
+  height: 196px;
+  border-radius: 20px;
+}
+.t2-events a {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #fffdf9;
+  border: 1px solid #ece3d7;
+}
+.t2-ev-ico {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--wine-soft);
+  color: var(--wine);
+}
+.t2-ev-ico svg.ph {
+  width: 26px;
+  height: 26px;
+}
+.t2-events strong {
+  font-size: 16px;
+}
+.t2-foot {
+  margin-top: 20px;
+}
+.t2-foot .prototype-note {
+  padding: 0;
+  margin: 0;
+}
+.bk-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--wine-soft);
+  color: var(--wine);
+}
+.bk-mini .bk-ic svg.ph {
+  width: 26px;
+  height: 26px;
+}
+svg.ph {
+  display: inline-block;
+}
+.pp-sample {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lp-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.lp-actions button {
+  padding: 0 4px;
+  font-size: 15px;
+}
+.lp-actions svg.ph {
+  width: 22px;
+  height: 22px;
+  color: var(--wine);
+}
+#exploreRoot,
+#dealsRoot {
+  padding-bottom: 20px;
+}
+#tripRoot {
+  padding-bottom: 0;
+}
+#tripRoot .pp {
+  padding-bottom: 28px;
+}
+.near-ask svg.ph,
+.explore-photo svg.ph {
+  color: var(--wine);
+}
+/* 8px caption nobody can read; the header is now the same on every tab. */
+.haiq-logo small {
+  display: none !important;
+}
+/* The photo keeps its own proportions, so the monastery stays above the text. */
+.t2-cta > img {
+  height: auto;
+  aspect-ratio: 4 / 3;
+  bottom: auto;
+}
+.t2-cta > div {
+  min-height: 336px;
+  background: linear-gradient(
+    180deg,
+    rgba(42, 32, 38, 0) 34%,
+    rgba(42, 32, 38, 0.86) 62%,
+    #2a2026 77%
+  );
+}

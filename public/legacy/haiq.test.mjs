@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { ico } from "./icons.js";
 
 const source = readFileSync(new URL("./app.js", import.meta.url), "utf8");
 
@@ -202,7 +203,7 @@ test("six tours each link to their own partner pages, not the city front page", 
 });
 
 test("Near me shows 8 main categories plus More; eSIM and car hire are not categories", () => {
-  const ctx = {};
+  const ctx = { ico };
   vm.runInNewContext(
     `${source.slice(source.indexOf("const EXPLORE = ["), source.indexOf("const groupOf"))}; main = MAIN_EXPLORE.map(c => c[0]); more = MORE_EXPLORE.map(c => c[0]);`,
     ctx,
@@ -318,6 +319,7 @@ test("Near me row: compact content, whole row is a Google Maps link, Google phot
     const ctx = {
       p,
       ht: (en) => en,
+      ico,
       fmtDist: () => "10 m",
       todayHoursText: () => "12:00-23:00",
       escapeHtml: (x) => String(x),
@@ -432,7 +434,7 @@ test("Near me: never shows 'Open' together with 'Closed' hours", () => {
 
 test("Book: a tour photo given as a local file is drawn, not replaced with the placeholder", () => {
   const fn = source.match(/function tourPhoto[\s\S]*?\n}/)[0];
-  const f = new Function("getEntityById", `${fn}; return tourPhoto;`)(() => null);
+  const f = new Function("getEntityById", "ico", `${fn}; return tourPhoto;`)(() => null, ico);
   assert.match(
     f("/assets/echmiadzin-cathedral.jpg"),
     /^<img src="\/assets\/echmiadzin-cathedral\.jpg"/,
@@ -695,4 +697,11 @@ test("Book has three tour rows in the agreed order, links per language, local ph
     source.indexOf("renderDeals = renderHaiqBook"),
   );
   assert.doesNotMatch(rendered, /https?:\/\/[^"'\s`]*\.(?:jpg|png|webp)/);
+});
+
+test("One icon style: every icon used exists, and no emoji is left in the app", () => {
+  const names = [...source.matchAll(/ico\("(\w+)"\)/g)].map((m) => m[1]);
+  assert.ok(names.length > 40);
+  for (const n of names) if (n !== "pin") assert.notEqual(ico(n), ico("pin"), `no icon "${n}"`);
+  assert.doesNotMatch(source, /[\u{1F300}-\u{1FAFF}\u{2600}-\u{2604}\u{26C8}\u{2B50}]/u);
 });
