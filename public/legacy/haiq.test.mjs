@@ -238,8 +238,8 @@ test("consent text says the last chat messages are sent; policy matches", () => 
   const privacy = readFileSync(new URL("../privacy.html", import.meta.url), "utf8");
   assert.match(privacy, /last messages of this chat \(up to 8/);
   assert.match(privacy, /последние сообщения чата \(до 8/);
-  assert.match(privacy, /Last updated: 25 December 2026/);
-  assert.match(privacy, /Обновлено: 25 декабря 2026/);
+  assert.match(privacy, /Last updated: 2 January 2027/);
+  assert.match(privacy, /Обновлено: 2 января 2027/);
 });
 
 test("Privacy and Support open in the app language", () => {
@@ -724,4 +724,53 @@ test("Places have their own photo or an honest icon tile, never a stock photo", 
   assert.doesNotMatch(entitiesSrc + source, /images\.unsplash\.com/);
   for (const k of ["food", "coffee", "wine", "bed", "compass", "taxi", "sim", "pin"])
     assert.ok(readFileSync(new URL(`./ic/ph-${k}.webp`, import.meta.url)).length > 500, k);
+});
+
+test("Built-in places: clean rows, nearest first, no invented hours, prices or ratings", async () => {
+  const m = await import("./places.js");
+  const raw = JSON.parse(readFileSync(new URL("./places.json", import.meta.url), "utf8"));
+  assert.ok(raw.length > 2000, String(raw.length));
+  for (const r of raw) {
+    assert.equal(r.length, 8);
+    assert.ok(m.PLACE_KINDS[r[0]], r[0]);
+    assert.ok(m.inArmeniaBox({ lat: r[1], lng: r[2] }), r[3]);
+    assert.ok(typeof r[3] === "string" && r[3].length > 2);
+    assert.doesNotMatch(String(r[3]), /[\u0530-\u058f]/);
+    if (r[6]) assert.match(r[6], /^\+?\d{3,15}$/);
+    if (r[7]) assert.match(r[7], /^https?:\/\//);
+  }
+  const list = raw.map(m.toPlace);
+  const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 85);
+  const from = { lat: 40.1811, lng: 44.5136 };
+  for (const id of Object.keys(m.PLACE_SECTIONS)) {
+    const found = m.findPlaces(id, from, km, { list });
+    assert.ok(found.length, `empty section ${id}`);
+    assert.ok(found.every((p, i) => !i || found[i - 1].km <= p.km));
+  }
+  const first = m.findPlaces("near-food", from, km, { list })[0];
+  const known = [{ name: first.en.toUpperCase(), lat: first.lat, lng: first.lng }];
+  assert.notEqual(m.findPlaces("near-food", from, km, { list, known })[0].en, first.en);
+  const myler = m.findPlaces("near", from, km, { list, query: "myler" });
+  assert.equal(myler[0].website, "https://myler.am/");
+  assert.ok(m.placeMapUrl(myler[0], true).startsWith("https://yandex.com/maps/"));
+  assert.ok(m.placeMapUrl(myler[0], false).startsWith("https://www.google.com/maps/"));
+  for (const k of Object.values(m.PLACE_KINDS))
+    assert.ok(readFileSync(new URL(`./ic/${k[0]}.webp`, import.meta.url)).length > 500, k[0]);
+});
+
+test("All tours opens inside the app; every tour there is one partner page", () => {
+  assert.match(source, /class="bk-all" data-book-open="tours"/);
+  const ctx = {};
+  vm.runInNewContext(
+    `${pickConst("TOUR_ROUTES")}; ${source.slice(source.indexOf("const TOUR_KINDS"), source.indexOf("const TOUR_FILTERS"))}; n = TOUR_ROUTES.length; kinds = TOUR_KINDS; more = MORE_TOURS;`,
+    ctx,
+  );
+  assert.equal(ctx.kinds.length, ctx.n);
+  for (const [icon, , hint, en, ru] of ctx.more) {
+    assert.ok(readFileSync(new URL(`./ic/${icon}.webp`, import.meta.url)).length > 500, icon);
+    assert.ok(en || ru);
+    if (en) assert.match(en, /^https:\/\/www\.getyourguide\.com\//);
+    if (ru) assert.match(ru, /^https:\/\/(experience\.tripster\.ru|www\.sputnik8\.com)\//);
+    assert.doesNotMatch([...hint].join(" "), /[$€₽֏]|★|отзыв|review|цен|price/i);
+  }
 });

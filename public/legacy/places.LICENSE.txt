@@ -1,0 +1,12 @@
+places.json is a cleaned extract (Armenia) of the Overture Maps Foundation "places" theme.
+https://overturemaps.org - https://docs.overturemaps.org/attribution/
+
+Sources and licences named in the data:
+- Meta, Microsoft, Uberall, PinMeTo, OpenTravel: Community Data License Agreement, Permissive, Version 2.0
+  https://cdla.dev/permissive-2-0/
+- Foursquare OS Places: Apache License 2.0, Copyright Foursquare Labs, Inc.
+  https://www.apache.org/licenses/LICENSE-2.0
+- AllThePlaces: CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+Changes made: low-confidence, duplicate and closed records removed, categories regrouped,
+Armenian-only names written in Latin letters. The data is provided "as is", without warranty.
