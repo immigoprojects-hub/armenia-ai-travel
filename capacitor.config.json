@@ -2,7 +2,7 @@
   "appId": "com.haiq.travel",
   "appName": "Gnanq",
   "webDir": "native/www",
-  "backgroundColor": "#211d22",
+  "backgroundColor": "#f7f2ea",
   "ios": {
     "contentInset": "never"
   },

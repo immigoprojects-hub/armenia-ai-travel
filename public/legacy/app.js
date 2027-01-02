@@ -5854,7 +5854,7 @@ function welcomeHtml() {
       ht("Ask anything about Armenia, any time.", "Спросите что угодно об Армении, в любое время."),
     ],
   ];
-  return `<div class="welcome"><span class="haiq-logo-mark welcome-mark">Գ</span><h1>${ht("Barev! This is Gnanq", "Барев! Это Gnanq")}</h1><p class="welcome-lead">${ht("Your pocket guide to Armenia. Free, no registration.", "Ваш карманный гид по Армении. Бесплатно и без регистрации.")}</p><ul class="welcome-list">${rows.map(([i, t, d]) => `<li><span class="welcome-ico">${i}</span><div><strong>${t}</strong><small>${d}</small></div></li>`).join("")}</ul><div class="welcome-lang lang-switch"><button data-lang="en" class="${haiq.lang === "en" ? "active" : ""}">English</button><button data-lang="ru" class="${haiq.lang === "ru" ? "active" : ""}">Русский</button></div><button class="primary-button welcome-go" data-welcome-done>${ht("Start", "Начать")}</button></div>`;
+  return `<div class="welcome"><span class="haiq-logo-mark welcome-mark"><img src="/legacy/ic/logo.webp" alt="" width="192" height="192"></span><h1>${ht("Barev! This is Gnanq", "Барев! Это Gnanq")}</h1><p class="welcome-lead">${ht("Your pocket guide to Armenia. Free, no registration.", "Ваш карманный гид по Армении. Бесплатно и без регистрации.")}</p><ul class="welcome-list">${rows.map(([i, t, d]) => `<li><span class="welcome-ico">${i}</span><div><strong>${t}</strong><small>${d}</small></div></li>`).join("")}</ul><div class="welcome-lang lang-switch"><button data-lang="en" class="${haiq.lang === "en" ? "active" : ""}">English</button><button data-lang="ru" class="${haiq.lang === "ru" ? "active" : ""}">Русский</button></div><button class="primary-button welcome-go" data-welcome-done>${ht("Start", "Начать")}</button></div>`;
 }
 // Three quick questions after the welcome card. Answers stay on the phone ("haiq-prefs").
 const ONB = [
@@ -5950,7 +5950,7 @@ document
   .querySelector(".app-shell")
   .insertAdjacentHTML(
     "afterbegin",
-    `<header class="haiq-header"><a class="haiq-logo" href="/" aria-label="Gnanq home"><span class="haiq-logo-mark">Գ</span><span><strong>Gnanq<span class="logo-dot">.</span></strong><small>ARMENIA TRAVEL GUIDE</small></span></a><div class="haiq-header-right"><span class="location-label">${ICON.pin} Yerevan, Armenia</span><button class="header-ara" data-open-concierge aria-label="Ask Arev"><img src="${araSrc()}" alt="" width="60" height="60">Arev</button><div class="lang-switch" aria-label="Language"><button data-lang="en" class="active" aria-pressed="true">EN</button><button data-lang="ru" aria-pressed="false">RU</button></div></div></header>`,
+    `<header class="haiq-header"><a class="haiq-logo" href="/" aria-label="Gnanq home"><span class="haiq-logo-mark"><img src="/legacy/ic/logo.webp" alt="" width="192" height="192"></span><span><strong>Gnanq<span class="logo-dot">.</span></strong><small>ARMENIA TRAVEL GUIDE</small></span></a><div class="haiq-header-right"><span class="location-label">${ICON.pin} Yerevan, Armenia</span><button class="header-ara" data-open-concierge aria-label="Ask Arev"><img src="${araSrc()}" alt="" width="60" height="60">Arev</button><div class="lang-switch" aria-label="Language"><button data-lang="en" class="active" aria-pressed="true">EN</button><button data-lang="ru" aria-pressed="false">RU</button></div></div></header>`,
   );
 {
   const saved = readStored("haiq-lang", null);
