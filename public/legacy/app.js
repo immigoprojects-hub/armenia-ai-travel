@@ -4337,9 +4337,26 @@ function moveInfo(a, b, leg) {
     km: walk ? km * 1.2 : km * 1.3,
   };
 }
+// The road from Yerevan (or the last hotel) to the first stop and back counts too.
+// Inside the city there is no such leg: people start from wherever they stay.
+const ROAD_MIN_KM = 8;
+function homeLegs(tp) {
+  const first = tp.stops[0];
+  const last = tp.stops.at(-1);
+  if (!first) return {};
+  const leg = (a, b, mins) => {
+    const km = haversine(a, b);
+    return km < ROAD_MIN_KM ? null : { mins, km: km * 1.3 };
+  };
+  return {
+    out: leg(tp.origin, coords(first.entity), first.leg),
+    back: tp.returnLeg ? leg(coords(last.entity), BASE, tp.returnLeg) : null,
+  };
+}
 function dayTotals(tp) {
-  let mins = 0;
-  let km = 0;
+  const home = homeLegs(tp);
+  let mins = (home.out?.mins || 0) + (home.back?.mins || 0);
+  let km = (home.out?.km || 0) + (home.back?.km || 0);
   tp.stops.forEach((st, j) => {
     const nxt = tp.stops[j + 1];
     if (!nxt) return;
@@ -4350,7 +4367,8 @@ function dayTotals(tp) {
   return { mins, km };
 }
 function recoRow(k) {
-  const list = recommendFor(state.plan[k]).slice(0, 6);
+  // Strict: a day trip gets places on its way, never a cafe back in Yerevan
+  const list = recommendFor(state.plan[k], undefined, true).slice(0, 6);
   if (!list.length) return "";
   return `<div class="lp-reco"><p>${ht("Recommended for this day", "Рекомендуем на этот день")}</p><div class="lp-reco-row">${list
     .map(
@@ -4364,7 +4382,25 @@ function planStopsHtml(k) {
   const tp = dayPlan(day);
   if (!tp.stops.length)
     return `<div class="lp-empty">${ht("Free day — add a place", "Свободный день — добавьте место")}</div>`;
-  return tp.stops
+  const home = homeLegs(tp);
+  const road = (text, leg, a, b) =>
+    leg
+      ? `<div class="lp-move"><i></i><span>${ico("car")} ${text} · ${fmtDurL(leg.mins)} · ${kmText(leg.km)}</span><a href="${routeUrl(a, b, false)}" target="_blank" rel="noreferrer">${ht("Directions", "Маршрут")} ↗</a></div>`
+      : "";
+  const from = tp.origin.id === "yerevan-base" ? ht("Yerevan", "Еревана") : tp.origin.name;
+  const before = road(
+    ht(`From ${from}`, `Из ${from}`),
+    home.out,
+    tp.origin,
+    coords(tp.stops[0].entity),
+  );
+  const after = road(
+    ht("Back to Yerevan", "Обратно в Ереван"),
+    home.back,
+    coords(tp.stops.at(-1).entity),
+    BASE,
+  );
+  const rows = tp.stops
     .map((st, j) => {
       const e = st.entity;
       const nxt = tp.stops[j + 1];
@@ -4377,6 +4413,7 @@ function planStopsHtml(k) {
       return `<div class="lp-stop${flash}" data-stop-row="${k}:${j}" data-stop-id="${e.id}"><button class="lp-grip" data-grip="${k}:${j}" aria-label="${ht("Drag to reorder", "Потяните, чтобы поменять порядок")}">⋮⋮</button><button class="lp-thumb detail-button" data-id="${e.id}">${img(e)}<i style="background:${dayColor(k)}">${j + 1}</i></button><button class="lp-copy detail-button" data-id="${e.id}"><b>${escapeHtml(placeLabel(e))}</b><small>${clock(st.arrive)}–${clock(st.depart)}</small></button><button class="lp-more" data-stop-menu="${k}" data-stop-pid="${e.id}" aria-label="${ht("Stop actions", "Действия с местом")}">⋯</button></div>${move}`;
     })
     .join("");
+  return before + rows + after;
 }
 // A place counts as "with a photo" only with its own one (Google or our /assets), not a stock picture.
 function hasRealPhoto(e) {
@@ -4428,8 +4465,8 @@ function planViewMode(n = state.plan.length) {
 }
 function dayTotalLine(k) {
   const tp = dayPlan(state.plan[k]);
-  if (tp.stops.length < 2) return "";
   const t = dayTotals(tp);
+  if (!t.mins) return "";
   return `<p class="lp-total">${ht(`On the road ${fmtDurL(t.mins)} · ≈ ${kmText(t.km)}`, `В пути ${fmtDurL(t.mins)} · ≈ ${kmText(t.km)}`)}</p>`;
 }
 function stayCard() {
