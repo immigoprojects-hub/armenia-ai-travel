@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { ico } from "./icons.js";
+import { ico, ico3d } from "./icons.js";
 
 const source = readFileSync(new URL("./app.js", import.meta.url), "utf8");
 
@@ -203,7 +203,7 @@ test("six tours each link to their own partner pages, not the city front page", 
 });
 
 test("Near me shows 8 main categories plus More; eSIM and car hire are not categories", () => {
-  const ctx = { ico };
+  const ctx = { ico3d };
   vm.runInNewContext(
     `${source.slice(source.indexOf("const EXPLORE = ["), source.indexOf("const groupOf"))}; main = MAIN_EXPLORE.map(c => c[0]); more = MORE_EXPLORE.map(c => c[0]);`,
     ctx,
@@ -319,7 +319,7 @@ test("Near me row: compact content, whole row is a Google Maps link, Google phot
     const ctx = {
       p,
       ht: (en) => en,
-      ico,
+      ico3d,
       fmtDist: () => "10 m",
       todayHoursText: () => "12:00-23:00",
       escapeHtml: (x) => String(x),
@@ -434,7 +434,7 @@ test("Near me: never shows 'Open' together with 'Closed' hours", () => {
 
 test("Book: a tour photo given as a local file is drawn, not replaced with the placeholder", () => {
   const fn = source.match(/function tourPhoto[\s\S]*?\n}/)[0];
-  const f = new Function("getEntityById", "ico", `${fn}; return tourPhoto;`)(() => null, ico);
+  const f = new Function("getEntityById", "ico3d", `${fn}; return tourPhoto;`)(() => null, ico3d);
   assert.match(
     f("/assets/echmiadzin-cathedral.jpg"),
     /^<img src="\/assets\/echmiadzin-cathedral\.jpg"/,
@@ -699,9 +699,14 @@ test("Book has three tour rows in the agreed order, links per language, local ph
   assert.doesNotMatch(rendered, /https?:\/\/[^"'\s`]*\.(?:jpg|png|webp)/);
 });
 
-test("One icon style: every icon used exists, and no emoji is left in the app", () => {
-  const names = [...source.matchAll(/ico\("(\w+)"\)/g)].map((m) => m[1]);
-  assert.ok(names.length > 40);
-  for (const n of names) if (n !== "pin") assert.notEqual(ico(n), ico("pin"), `no icon "${n}"`);
+test("Icons: every icon used exists, and no system emoji is left in the app", () => {
+  const used = (fn) =>
+    [...source.matchAll(new RegExp(`\\b${fn}\\("(\\w+)"\\)`, "g"))].map((m) => m[1]);
+  assert.ok(used("ico").length > 10 && used("ico3d").length > 40);
+  for (const n of used("ico")) assert.doesNotMatch(ico(n), /undefined/, n);
+  for (const n of used("ico3d")) {
+    const file = ico3d(n).match(/src="\/legacy\/(ic\/\w+\.webp)"/)[1];
+    assert.ok(readFileSync(new URL(`./${file}`, import.meta.url)).length > 500, n);
+  }
   assert.doesNotMatch(source, /[\u{1F300}-\u{1FAFF}\u{2600}-\u{2604}\u{26C8}\u{2B50}]/u);
 });

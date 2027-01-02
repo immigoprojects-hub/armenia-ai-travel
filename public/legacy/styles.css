@@ -8252,3 +8252,58 @@ svg.ph {
     #2a2026 77%
   );
 }
+
+/* Full-colour 3D icons for services and categories (see icons.js) */
+img.i3 {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  vertical-align: -6px;
+}
+.t2-tools span,
+.t2-tools img.i3 {
+  width: 44px;
+  height: 44px;
+}
+.t2-tools > * {
+  padding: 12px 4px;
+  gap: 6px;
+}
+.t2-ev-ico,
+.bk-ic,
+.welcome-ico {
+  background: none;
+}
+.t2-ev-ico img.i3,
+.bk-ic img.i3,
+.welcome-ico img.i3 {
+  width: 44px;
+  height: 44px;
+}
+.near-ask img.i3 {
+  width: 64px;
+  height: 64px;
+}
+.explore-photo span {
+  opacity: 1;
+}
+.explore-photo span img.i3 {
+  position: static;
+  width: 40px;
+  height: 40px;
+}
+.tour-ph img.i3 {
+  width: 56px;
+  height: 56px;
+}
+.wl-topic img.i3,
+.onb-opt img.i3 {
+  width: 28px;
+  height: 28px;
+  vertical-align: -8px;
+}
+.explore-chip img.i3 {
+  width: 24px;
+  height: 24px;
+}

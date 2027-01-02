@@ -1,4 +1,4 @@
-import { ico } from "./icons.js";
+import { ico, ico3d } from "./icons.js";
 import { armeniaEntities } from "./entities.js";
 import { selectRouteSuggestions } from "./trip-intelligence.js";
 import { apiUrl, getDeviceLocation, installNativeShell } from "./native.js";
@@ -2984,13 +2984,13 @@ const araSrc = () =>
 // Live weather for Yerevan from Open-Meteo (free, no key). Until it loads, or if it
 // fails, Arev greets without numbers instead of showing made-up weather.
 const WEATHER_CODES = [
-  [[0], ico("sun"), "Sunny", "Солнечно"],
-  [[1, 2], ico("suncloud"), "Partly cloudy", "Переменная облачность"],
-  [[3], ico("cloud"), "Cloudy", "Облачно"],
-  [[45, 48], ico("fog"), "Foggy", "Туман"],
-  [[51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82], ico("rain"), "Rain", "Дождь"],
-  [[71, 73, 75, 77, 85, 86], ico("snow"), "Snow", "Снег"],
-  [[95, 96, 99], ico("storm"), "Thunderstorm", "Гроза"],
+  [[0], ico3d("sun"), "Sunny", "Солнечно"],
+  [[1, 2], ico3d("suncloud"), "Partly cloudy", "Переменная облачность"],
+  [[3], ico3d("cloud"), "Cloudy", "Облачно"],
+  [[45, 48], ico3d("fog"), "Foggy", "Туман"],
+  [[51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82], ico3d("rain"), "Rain", "Дождь"],
+  [[71, 73, 75, 77, 85, 86], ico3d("snow"), "Snow", "Снег"],
+  [[95, 96, 99], ico3d("storm"), "Thunderstorm", "Гроза"],
 ];
 async function loadWeather() {
   try {
@@ -3022,7 +3022,7 @@ function weatherShort() {
   if (!w) return "";
   const [, icon, en, ru] = WEATHER_CODES.find(([codes]) => codes.includes(w.code)) || [
     [],
-    ico("temp"),
+    ico3d("temp"),
     "Weather",
     "Погода",
   ];
@@ -3062,14 +3062,14 @@ function renderHaiqToday() {
     day = state.plan[d],
     p = day ? dayPlan(day) : { stops: [] };
   const tools = `<div class="t2-tools">
-<button data-explore-go="money"><span>${ico("money")}</span>${ht("Exchange", "Обмен")}</button>
-<a href="https://go.yandex/" target="_blank" rel="noreferrer"><span>${ico("taxi")}</span>${ht("Taxi", "Такси")}</a>
-<button data-explore-go="sim"><span>${ico("sim")}</span>${ht("SIM", "SIM")}</button>
-<button data-first-day><span>${ico("help")}</span>${ht("Help", "Помощь")}</button></div>`;
+<button data-explore-go="money"><span>${ico3d("money")}</span>${ht("Exchange", "Обмен")}</button>
+<a href="https://go.yandex/" target="_blank" rel="noreferrer"><span>${ico3d("taxi")}</span>${ht("Taxi", "Такси")}</a>
+<button data-explore-go="sim"><span>${ico3d("sim")}</span>${ht("SIM", "SIM")}</button>
+<button data-first-day><span>${ico3d("help")}</span>${ht("Help", "Помощь")}</button></div>`;
   const ru = haiq.lang === "ru";
   const events = `<section class="t2-section"><div class="t2-head"><div><h2>${ht("What’s on in Yerevan", "Куда сходить в Ереване")}</h2></div></div><div class="t2-events">
-<a href="https://www.visityerevan.am/browse/things-to-do-events/${ru ? "ru" : "en"}" target="_blank" rel="noreferrer"><span class="t2-ev-ico">${ico("theatre")}</span><span><strong>${ht("City events", "События города")}</strong><small>${ht("Concerts, exhibitions, festivals · official Visit Yerevan", "Концерты, выставки, фестивали · официальный Visit Yerevan")}</small></span><i>${ico("out")}</i></a>
-<a href="https://www.tomsarkgh.am/" target="_blank" rel="noreferrer"><span class="t2-ev-ico">${ico("ticket")}</span><span><strong>${ht("Tickets for tonight", "Билеты на вечер")}</strong><small>${ht("Theatre, concerts, cinema · Tomsarkgh", "Театр, концерты, кино · Tomsarkgh")}</small></span><i>${ico("out")}</i></a>
+<a href="https://www.visityerevan.am/browse/things-to-do-events/${ru ? "ru" : "en"}" target="_blank" rel="noreferrer"><span class="t2-ev-ico">${ico3d("theatre")}</span><span><strong>${ht("City events", "События города")}</strong><small>${ht("Concerts, exhibitions, festivals · official Visit Yerevan", "Концерты, выставки, фестивали · официальный Visit Yerevan")}</small></span><i>${ico("out")}</i></a>
+<a href="https://www.tomsarkgh.am/" target="_blank" rel="noreferrer"><span class="t2-ev-ico">${ico3d("ticket")}</span><span><strong>${ht("Tickets for tonight", "Билеты на вечер")}</strong><small>${ht("Theatre, concerts, cinema · Tomsarkgh", "Театр, концерты, кино · Tomsarkgh")}</small></span><i>${ico("out")}</i></a>
 </div></section>`;
   const stops = p.stops.slice(0, 4);
   const plan = isTripComplete()
@@ -3093,30 +3093,30 @@ ${plan}${tools}${armeniaHighlightsHtml()}${events}
 /* ---------- Explore: live places by category (Google Places) ---------- */
 const EXPLORE = [
   // Main chips (shown first): the 8 things a traveller looks for most.
-  ["near", ico("pin"), "All", "Всё", "near"],
-  ["near-food", ico("food"), "Food", "Еда", "near"],
-  ["near-coffee", ico("coffee"), "Coffee", "Кофе", "near"],
-  ["near-bars", ico("wine"), "Bars", "Бары", "near"],
-  ["near-sights", ico("star"), "Sights", "Интересное", "near"],
-  ["money", ico("money"), "Money & ATMs", "Деньги и банкоматы", "city"],
-  ["pharmacy", ico("pharmacy"), "Pharmacy 24/7", "Аптеки 24/7", "city"],
-  ["sim", ico("sim"), "SIM cards", "SIM-карты", "city"],
+  ["near", ico3d("pin"), "All", "Всё", "near"],
+  ["near-food", ico3d("food"), "Food", "Еда", "near"],
+  ["near-coffee", ico3d("coffee"), "Coffee", "Кофе", "near"],
+  ["near-bars", ico3d("wine"), "Bars", "Бары", "near"],
+  ["near-sights", ico3d("star"), "Sights", "Интересное", "near"],
+  ["money", ico3d("money"), "Money & ATMs", "Деньги и банкоматы", "city"],
+  ["pharmacy", ico3d("pharmacy"), "Pharmacy 24/7", "Аптеки 24/7", "city"],
+  ["sim", ico3d("sim"), "SIM cards", "SIM-карты", "city"],
   // Behind «More»
-  ["food", ico("food"), "Food in Yerevan", "Еда в Ереване", "more"],
-  ["coffee", ico("coffee"), "Coffee in Yerevan", "Кофе в Ереване", "more"],
-  ["wine", ico("wine"), "Wine bars", "Винные бары", "more"],
-  ["bars", ico("bar"), "Bars in Yerevan", "Бары в Ереване", "more"],
-  ["clubs", ico("club"), "Clubs", "Клубы", "more"],
-  ["hookah", ico("hookah"), "Hookah", "Кальян", "more"],
-  ["karaoke", ico("mic"), "Karaoke", "Караоке", "more"],
-  ["free", ico("gift"), "Free to visit", "Бесплатно", "more"],
-  ["museums", ico("museum"), "Museums", "Музеи", "more"],
-  ["quests", ico("key"), "Quests", "Квесты", "more"],
-  ["spa", ico("spa"), "Spa & massage", "Спа и массаж", "more"],
-  ["souvenirs", ico("shop"), "Souvenirs & markets", "Сувениры и рынки", "more"],
-  ["winetours", ico("winery"), "Wineries", "Винодельни", "more"],
-  ["sky", ico("sky"), "Helicopter & paragliding", "Вертолёт и параплан", "more"],
-  ["hiking", ico("hike"), "Hiking", "Походы", "more"],
+  ["food", ico3d("food"), "Food in Yerevan", "Еда в Ереване", "more"],
+  ["coffee", ico3d("coffee"), "Coffee in Yerevan", "Кофе в Ереване", "more"],
+  ["wine", ico3d("wine"), "Wine bars", "Винные бары", "more"],
+  ["bars", ico3d("bar"), "Bars in Yerevan", "Бары в Ереване", "more"],
+  ["clubs", ico3d("club"), "Clubs", "Клубы", "more"],
+  ["hookah", ico3d("hookah"), "Hookah", "Кальян", "more"],
+  ["karaoke", ico3d("mic"), "Karaoke", "Караоке", "more"],
+  ["free", ico3d("gift"), "Free to visit", "Бесплатно", "more"],
+  ["museums", ico3d("museum"), "Museums", "Музеи", "more"],
+  ["quests", ico3d("key"), "Quests", "Квесты", "more"],
+  ["spa", ico3d("spa"), "Spa & massage", "Спа и массаж", "more"],
+  ["souvenirs", ico3d("shop"), "Souvenirs & markets", "Сувениры и рынки", "more"],
+  ["winetours", ico3d("winery"), "Wineries", "Винодельни", "more"],
+  ["sky", ico3d("sky"), "Helicopter & paragliding", "Вертолёт и параплан", "more"],
+  ["hiking", ico3d("hike"), "Hiking", "Походы", "more"],
 ];
 // Tours, eSIM and car hire live in the «Book» tab, not here.
 const MAIN_EXPLORE = EXPLORE.filter((c) => c[4] !== "more");
@@ -3262,7 +3262,7 @@ function tourPhoto(id) {
   const e = id && getEntityById(id);
   return e
     ? `<img src="${entityImage(e)}" ${imageFallbackAttr(e)} alt="" width="200" height="200" loading="lazy">`
-    : `<span class="tour-ph" aria-hidden="true">${ico("compass")}</span>`;
+    : `<span class="tour-ph" aria-hidden="true">${ico3d("compass")}</span>`;
 }
 // Book rows: indexes into TOUR_ROUTES (TOUR_FOR uses indexes 0-3, so they never move).
 // A card with no link in the current language is hidden in that language (null URL).
@@ -3336,9 +3336,9 @@ function nearBodyTemplate(id) {
   if (!g || g.pending)
     return g?.pending
       ? `<p class="explore-loading">${ht("Finding where you are…", "Ищем, где вы…")}</p>`
-      : `<article class="near-ask"><span aria-hidden="true">${ico("pin")}</span><h3>${ht("See what’s around you", "Посмотрите, что рядом")}</h3><p>${ht("Cafés, restaurants, bars and sights within a 15-minute walk, nearest first. Your location is sent to our server and Google Places to find them; it is not tied to you, and our server may keep it briefly (up to 5 minutes).", "Кафе, рестораны, бары и интересные места в 15 минутах пешком, ближайшие сверху. Чтобы их найти, геопозиция отправляется на наш сервер и в Google Places; она не связана с вами, а сервер может хранить её недолго (до 5 минут).")}</p><button class="tour-btn near-btn" data-near-locate>${ht("Use my location", "Определить, где я")}</button><button class="text-link" data-near-center>${ht("Show central Yerevan instead", "Показать центр Еревана")}</button></article>`;
+      : `<article class="near-ask"><span aria-hidden="true">${ico3d("pin")}</span><h3>${ht("See what’s around you", "Посмотрите, что рядом")}</h3><p>${ht("Cafés, restaurants, bars and sights within a 15-minute walk, nearest first. Your location is sent to our server and Google Places to find them; it is not tied to you, and our server may keep it briefly (up to 5 minutes).", "Кафе, рестораны, бары и интересные места в 15 минутах пешком, ближайшие сверху. Чтобы их найти, геопозиция отправляется на наш сервер и в Google Places; она не связана с вами, а сервер может хранить её недолго (до 5 минут).")}</p><button class="tour-btn near-btn" data-near-locate>${ht("Use my location", "Определить, где я")}</button><button class="text-link" data-near-center>${ht("Show central Yerevan instead", "Показать центр Еревана")}</button></article>`;
   if (g.error)
-    return `<article class="near-ask"><span aria-hidden="true">${ico("pin")}</span><h3>${ht("Location is off", "Геолокация выключена")}</h3><p>${ht("Allow location for Gnanq in your phone settings, or look around central Yerevan.", "Разрешите геолокацию для Gnanq в настройках телефона или посмотрите центр Еревана.")}</p><button class="tour-btn near-btn" data-near-center>${ht("Show central Yerevan", "Показать центр Еревана")}</button><button class="text-link" data-near-locate>${ht("Try again", "Попробовать снова")}</button></article>`;
+    return `<article class="near-ask"><span aria-hidden="true">${ico3d("pin")}</span><h3>${ht("Location is off", "Геолокация выключена")}</h3><p>${ht("Allow location for Gnanq in your phone settings, or look around central Yerevan.", "Разрешите геолокацию для Gnanq в настройках телефона или посмотрите центр Еревана.")}</p><button class="tour-btn near-btn" data-near-center>${ht("Show central Yerevan", "Показать центр Еревана")}</button><button class="text-link" data-near-locate>${ht("Try again", "Попробовать снова")}</button></article>`;
   const kind = id === "near" ? "all" : id.slice(5);
   const key = `${kind}:${haiq.lang}:${g.lat.toFixed(3)}:${g.lng.toFixed(3)}`;
   const data = nearCache[key];
@@ -3393,7 +3393,7 @@ function todayHoursText(hours, openNow) {
   // Google's live status can disagree with the weekly hours: never print "Open · Closed".
   return openNow === true && /^(closed|закрыто)$/i.test(text.trim()) ? "" : text;
 }
-function nearRowHtml(p, icon = ico("pin")) {
+function nearRowHtml(p, icon = ico3d("pin")) {
   const mins = Math.max(1, Math.round((p.km / 4.5) * 60));
   const dist = `${fmtDist(p.km)} · ${ht(`~${mins} min`, `~${mins} мин`)}`;
   const rating =
@@ -3421,7 +3421,7 @@ function nearRowHtml(p, icon = ico("pin")) {
     ? `<a class="near-row" href="${escapeHtml(p.mapsUrl)}" target="_blank" rel="noreferrer">${inner}</a>`
     : `<div class="near-row">${inner}</div>`;
 }
-function explorePlaceTemplate(p, icon = ico("pin")) {
+function explorePlaceTemplate(p, icon = ico3d("pin")) {
   const open =
     p.openNow === true
       ? `<b class="open">${ht("Open now", "Открыто")}</b>`
@@ -3871,7 +3871,7 @@ function dayWeather(i) {
   date.setUTCDate(date.getUTCDate() + i);
   const w = haiq.daily[date.toISOString().slice(0, 10)];
   if (!w) return "";
-  const icon = (WEATHER_CODES.find(([codes]) => codes.includes(w.code)) || [0, ico("temp")])[1];
+  const icon = (WEATHER_CODES.find(([codes]) => codes.includes(w.code)) || [0, ico3d("temp")])[1];
   return `${icon} ${Math.round(w.temp)}°`;
 }
 const fmtDurL = (m) =>
@@ -4642,12 +4642,12 @@ function wizCalendar(p) {
 }
 // "What is this trip about?" — big chips, like Wanderlog's trip preferences.
 const TRIP_TOPICS = [
-  ["history", ico("church"), ["Top sights & history", "Главное и история"]],
-  ["food", ico("food"), ["Food", "Еда"]],
-  ["wine", ico("wine"), ["Wine", "Вино"]],
-  ["nature", ico("mountain"), ["Nature", "Природа"]],
-  ["nightlife", ico("moon"), ["Evenings & bars", "Вечера и бары"]],
-  ["hiking", ico("hike"), ["Hiking", "Походы"]],
+  ["history", ico3d("church"), ["Top sights & history", "Главное и история"]],
+  ["food", ico3d("food"), ["Food", "Еда"]],
+  ["wine", ico3d("wine"), ["Wine", "Вино"]],
+  ["nature", ico3d("mountain"), ["Nature", "Природа"]],
+  ["nightlife", ico3d("moon"), ["Evenings & bars", "Вечера и бары"]],
+  ["hiking", ico3d("hike"), ["Hiking", "Походы"]],
 ];
 const POPULAR_IDS = [
   "republic-square",
@@ -5137,11 +5137,11 @@ function renderHaiqBook() {
   const mine =
     state.userBuilt && n
       ? `<h2 class="bk-h2">${ht("For your trip", "Для вашей поездки")}</h2><div class="bk-mine">${
-          `<a class="bk-mini" href="${stayUrl}" target="_blank" rel="noreferrer"><span class="bk-ic">${ico("bed")}</span><b>${ht("Stay", "Жильё")}</b><small>${start ? `${planDateLabel(0, true)} – ${planDateLabel(n - 1, true)}` : ht("Yerevan", "Ереван")}</small></a>` +
+          `<a class="bk-mini" href="${stayUrl}" target="_blank" rel="noreferrer"><span class="bk-ic">${ico3d("bed")}</span><b>${ht("Stay", "Жильё")}</b><small>${start ? `${planDateLabel(0, true)} – ${planDateLabel(n - 1, true)}` : ht("Yerevan", "Ереван")}</small></a>` +
           (tour
-            ? `<a class="bk-mini" href="${tour[ru ? 4 : 3]}" target="_blank" rel="noreferrer"><span class="bk-ic">${ico("compass")}</span><b>${ht(`Tour for day ${k + 1}`, `Тур на день ${k + 1}`)}</b><small>${escapeHtml(tour[1][ru ? 1 : 0])}</small></a>`
+            ? `<a class="bk-mini" href="${tour[ru ? 4 : 3]}" target="_blank" rel="noreferrer"><span class="bk-ic">${ico3d("compass")}</span><b>${ht(`Tour for day ${k + 1}`, `Тур на день ${k + 1}`)}</b><small>${escapeHtml(tour[1][ru ? 1 : 0])}</small></a>`
             : "") +
-          `<a class="bk-mini" href="https://www.airalo.com/armenia-esim" target="_blank" rel="noreferrer"><span class="bk-ic">${ico("esim")}</span><b>eSIM</b><small>${ht("internet on arrival", "интернет с прилёта")}</small></a>`
+          `<a class="bk-mini" href="https://www.airalo.com/armenia-esim" target="_blank" rel="noreferrer"><span class="bk-ic">${ico3d("sim")}</span><b>eSIM</b><small>${ht("internet on arrival", "интернет с прилёта")}</small></a>`
         }</div>`
       : "";
   $("#dealsRoot").innerHTML =
@@ -5503,7 +5503,7 @@ const WELCOME_KEY = "haiq-welcome-v1";
 function welcomeHtml() {
   const rows = [
     [
-      ico("spark"),
+      ico3d("spark"),
       ht("A trip plan in 4 steps", "План поездки за 4 шага"),
       ht(
         "Pick dates and places — Arev puts them into days on a map.",
@@ -5511,7 +5511,7 @@ function welcomeHtml() {
       ),
     ],
     [
-      ico("compass"),
+      ico3d("compass"),
       ht("What to do today", "Что делать сегодня"),
       ht(
         "Food, wine, day trips, museums — with hours and route.",
@@ -5519,7 +5519,7 @@ function welcomeHtml() {
       ),
     ],
     [
-      "֏",
+      ico3d("money"),
       ht("Money, SIM, taxi", "Деньги, SIM, такси"),
       ht(
         "Where to exchange, which SIM, how to get around.",
@@ -5542,10 +5542,10 @@ const ONB = [
     q: ["Who are you with in Armenia?", "С кем вы в Армении?"],
     sub: ["So Arev suggests the right places", "Чтобы Арев советовал подходящие места"],
     opts: [
-      ["solo", ico("suitcase"), "Solo", "Один / одна"],
-      ["couple", ico("heart"), "As a couple", "Вдвоём"],
-      ["friends", ico("party"), "With friends", "С друзьями"],
-      ["family", ico("family"), "With family & kids", "С семьёй и детьми"],
+      ["solo", ico3d("suitcase"), "Solo", "Один / одна"],
+      ["couple", ico3d("heart"), "As a couple", "Вдвоём"],
+      ["friends", ico3d("party"), "With friends", "С друзьями"],
+      ["family", ico3d("family"), "With family & kids", "С семьёй и детьми"],
     ],
   },
   {
@@ -5554,12 +5554,12 @@ const ONB = [
     q: ["What do you enjoy?", "Что вам интересно?"],
     sub: ["Pick a few", "Можно выбрать несколько"],
     opts: [
-      ["history", ico("church"), "History", "История"],
-      ["food", ico("wine"), "Food & wine", "Еда и вино"],
-      ["nature", ico("mountain"), "Nature", "Природа"],
-      ["shows", ico("theatre"), "Concerts & shows", "Концерты"],
-      ["shopping", ico("shop"), "Shopping", "Шопинг"],
-      ["night", ico("moon"), "Nightlife", "Ночная жизнь"],
+      ["history", ico3d("church"), "History", "История"],
+      ["food", ico3d("wine"), "Food & wine", "Еда и вино"],
+      ["nature", ico3d("mountain"), "Nature", "Природа"],
+      ["shows", ico3d("theatre"), "Concerts & shows", "Концерты"],
+      ["shopping", ico3d("shop"), "Shopping", "Шопинг"],
+      ["night", ico3d("moon"), "Nightlife", "Ночная жизнь"],
     ],
   },
   {
@@ -5568,10 +5568,10 @@ const ONB = [
     q: ["How long are you here?", "Сколько дней вы здесь?"],
     sub: ["Arev will spread places across days", "Арев разложит места по дням"],
     opts: [
-      ["1-2", ico("sun"), "1–2 days", "1–2 дня"],
-      ["3-5", ico("calendar"), "3–5 days", "3–5 дней"],
-      ["week", ico("compass"), "A week or more", "Неделя и больше"],
-      ["local", ico("home"), "I live in Armenia", "Я живу в Армении"],
+      ["1-2", ico3d("sun"), "1–2 days", "1–2 дня"],
+      ["3-5", ico3d("calendar"), "3–5 days", "3–5 дней"],
+      ["week", ico3d("compass"), "A week or more", "Неделя и больше"],
+      ["local", ico3d("home"), "I live in Armenia", "Я живу в Армении"],
     ],
   },
 ];
